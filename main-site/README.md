@@ -183,8 +183,8 @@ keeps every board, rank and total apart.
 ## Flag Peek
 
 Pick a region and 5, 10, 15 or 20 flags. Each flag shows itself a patch at
-a time on a canvas: a new square cut from the flag every 3 seconds,
-scattered anywhere on the stage, up to 8, and the flag runs out 9 seconds
+a time on a canvas: a new square window opening onto the hidden flag
+every 3 seconds, showing what lies under it, up to 8, and the flag runs out 9 seconds
 after the last. Type the country; suggestions under the box list names
 only, never flags. The flag is fetched as a blob, as in the classic game,
 so its file name is not in the page.

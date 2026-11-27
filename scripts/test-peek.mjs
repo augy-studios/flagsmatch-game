@@ -17,6 +17,7 @@ import {
   flagPoints,
   packPeekLog,
   parsePeekSeed,
+  PATCH_FILL,
   patchLayout,
   patchesAt,
   peekSeedFromText,
@@ -49,7 +50,7 @@ check("the same seed, the same flags", JSON.stringify(buildPeek(seed).flags) ===
 const europe = buildPeek(buildPeekSeed("E", 20, "BCDFGHJK"));
 check("a region's flags are from it", europe.flags.every((i) => COUNTRIES[i].region === "Europe"));
 const layout = patchLayout(seed, 0);
-check("eight patches, inside the stage", layout.length === PATCHES && layout.every((p) => p.dx >= 0 && p.dx < 1 && p.dy >= 0 && p.dy < 1));
+check("eight patches, inside the flag", layout.length === PATCHES && layout.every((p) => p.x >= 0 && p.x + PATCH_FILL / 4 <= 1 && p.y >= 0 && p.y + PATCH_FILL / 2 <= 1));
 check("patches open on time", patchesAt(0) === 1 && patchesAt(2999) === 1 && patchesAt(3000) === 2 && patchesAt(ALL_SHOWN_MS) === PATCHES && patchesAt(60000) === PATCHES);
 check("straight away is worth 500", flagPoints(0, 0) === 500);
 check("all patches open is worth 100", flagPoints(ALL_SHOWN_MS, 0) === 100);

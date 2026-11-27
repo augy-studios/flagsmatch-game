@@ -77,22 +77,20 @@ export function buildPeek(seed) {
   return { seed, flags: shuffled(regionPool(seed.region), rand).slice(0, seed.count) };
 }
 
-// Where flag `i`'s patches come from and go to, as fractions: { sx, sy }
-// is the patch's top left on the flag (its side is SOURCE of the flag's
-// height), { dx, dy } its top left on the stage. Drawn by the page only;
-// the score never depends on it.
-export const SOURCE = 0.34;
+// Where flag `i`'s patches open, as { x, y }: each patch's top left on the
+// flag, as fractions of its width and height. The flag lies hidden where it
+// is shown whole at the end, and a patch shows just the part of it under
+// that spot. Drawn by the page only; the score never depends on it.
+export const PATCH_FILL = 0.78; // a patch's side, as a share of its slot's shorter side
 export function patchLayout(seed, i) {
   const rand = randomSource(hashString(`peek-patches|${seed.text}|${i}`));
   const unit = () => (rand() % 10000) / 10000;
-  // The stage is a 4 x 2 grid of slots, shuffled, each patch jittered in
-  // its slot, so they spread out and never pile up.
+  // The flag is a 4 x 2 grid of slots, shuffled, each patch jittered in
+  // its slot, so they spread out, never pile up and never leave the flag.
   const slots = shuffled(Array.from({ length: PATCHES }, (_, k) => k), rand);
   return slots.map((slot) => ({
-    sx: unit(),
-    sy: unit(),
-    dx: ((slot % 4) + 0.08 + unit() * 0.24) / 4,
-    dy: (Math.floor(slot / 4) + 0.06 + unit() * 0.2) / 2,
+    x: ((slot % 4) + unit() * (1 - PATCH_FILL)) / 4,
+    y: (Math.floor(slot / 4) + unit() * (1 - PATCH_FILL)) / 2,
   }));
 }
 

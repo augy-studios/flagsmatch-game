@@ -10,7 +10,7 @@ import {
   FLAG_MS,
   PATCHES,
   PATCH_MS,
-  SOURCE,
+  PATCH_FILL,
   buildPeek,
   flagPoints,
   judgePeek,
@@ -278,6 +278,17 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
+// Where the flag sits on the stage: centred, as large as fits with a margin.
+// The patches are windows onto it there, and it is drawn whole there too.
+function flagRect(W, H, img) {
+  const iw = img.naturalWidth || 300;
+  const ih = img.naturalHeight || 200;
+  const scale = Math.min((W * 0.86) / iw, (H * 0.86) / ih);
+  const w = iw * scale;
+  const h = ih * scale;
+  return { x: (W - w) / 2, y: (H - h) / 2, w, h, scale };
+}
+
 function drawPatches(n) {
   const canvas = $("peekCanvas");
   const ctx = canvas.getContext("2d");
@@ -289,20 +300,17 @@ function drawPatches(n) {
     .forEach((li, k) => li.classList.toggle("on", k < n));
   const img = p.image;
   if (!img) return;
-  const iw = img.naturalWidth || 300;
-  const ih = img.naturalHeight || 200;
-  const side = Math.min(W / 4, H / 2) * 0.78;
-  const src = SOURCE * ih;
+  const f = flagRect(W, H, img);
+  const side = Math.min(f.w / 4, f.h / 2) * PATCH_FILL;
   const radius = side * 0.08;
   for (const patch of p.layout.slice(0, n)) {
-    const sx = patch.sx * Math.max(0, iw - src);
-    const sy = patch.sy * Math.max(0, ih - src);
-    const dx = Math.min(patch.dx * W, W - side - 2);
-    const dy = Math.min(patch.dy * H, H - side - 2);
+    const dx = f.x + patch.x * f.w;
+    const dy = f.y + patch.y * f.h;
     ctx.save();
     roundRect(ctx, dx, dy, side, side, radius);
     ctx.clip();
-    ctx.drawImage(img, sx, sy, src, src, dx, dy, side, side);
+    // The whole flag, in place; the clip leaves only what is under the patch.
+    ctx.drawImage(img, f.x, f.y, f.w, f.h);
     ctx.restore();
     roundRect(ctx, dx + 0.5, dy + 0.5, side - 1, side - 1, radius);
     ctx.strokeStyle = "rgba(127, 127, 127, 0.55)";
@@ -320,15 +328,11 @@ function drawWhole() {
   ctx.clearRect(0, 0, W, H);
   const img = p.image;
   if (!img) return;
-  const iw = img.naturalWidth || 300;
-  const ih = img.naturalHeight || 200;
-  const scale = Math.min((W * 0.86) / iw, (H * 0.86) / ih);
-  const w = iw * scale;
-  const h = ih * scale;
+  const f = flagRect(W, H, img);
   ctx.save();
-  roundRect(ctx, (W - w) / 2, (H - h) / 2, w, h, Math.min(w, h) * 0.03);
+  roundRect(ctx, f.x, f.y, f.w, f.h, Math.min(f.w, f.h) * 0.03);
   ctx.clip();
-  ctx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+  ctx.drawImage(img, f.x, f.y, f.w, f.h);
   ctx.restore();
 }
 
