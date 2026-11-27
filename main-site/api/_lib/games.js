@@ -2,7 +2,7 @@
 
 import { HttpError } from "./http.js";
 import { rest, rpc } from "./supabase.js";
-import { checkLog, duelConflict } from "./verify.js";
+import { checkLog, checkGrid, checkPeek, checkPin, duelConflict } from "./verify.js";
 import { unpackLog } from "../../js/log.js";
 
 const COLUMNS =
@@ -43,7 +43,8 @@ export async function finishGame(row, key, packed) {
   }
 
   const elapsed = Date.now() - Date.parse(row.created_at);
-  const { game, entries, score, correct } = checkLog(row, packed, elapsed);
+  const check = { grid: checkGrid, peek: checkPeek, pinpoint: checkPin }[row.mode] ?? checkLog;
+  const { game, entries, score, correct } = check(row, packed, elapsed);
 
   if (row.mode === "duel") {
     const room = row.room_id ?? row.id;

@@ -15,6 +15,9 @@ import { seedFromText } from "../../js/seed.js";
 import { buildGame } from "../../js/quiz.js";
 import { unpackLog, NONE, TIMEOUT, isAnswer, LOG_MAX_CHARS } from "../../js/log.js";
 import { scoreLog } from "../../js/score.js";
+import { checkGridLog } from "../../js/grid.js";
+import { checkPeekLog } from "../../js/peek.js";
+import { checkPinLog } from "../../js/pinpoint.js";
 import { CLOCK_SLACK_MS, MIN_ANSWER_MS, MIN_MISS_MS, MIN_TYPED_MS, MS_PER_TYPED_CHAR, TURN_LIMIT_MS } from "../../js/rules.js";
 
 export function readLog(value) {
@@ -74,6 +77,33 @@ export function checkLog(row, packed, elapsedMs) {
 
   const result = scoreLog(game, entries);
   return { game, entries, score: result.score, correct: result.correct };
+}
+
+// A Flag Grid's log: replayed on the grid its seed builds, each guess at
+// least MIN_GUESS_MS after the last, no more time spent than the server
+// saw pass. See js/grid.js.
+export function checkGrid(row, packed, elapsedMs) {
+  const result = checkGridLog(row.seed, packed, elapsedMs);
+  if (result.reason) throw implausible(row, result.reason);
+  return result;
+}
+
+// A Flag Peek log: replayed on the game its seed builds, no guess quicker
+// than MIN_PEEK_GUESS_MS, no more time than the server saw pass. See
+// js/peek.js.
+export function checkPeek(row, packed, elapsedMs) {
+  const result = checkPeekLog(row.seed, packed, elapsedMs);
+  if (result.reason) throw implausible(row, result.reason);
+  return result;
+}
+
+// A Pinpoint log: replayed on the game its seed builds, no name or flag
+// quicker than MIN_PIN_MS, no more time than the server saw pass. See
+// js/pinpoint.js.
+export function checkPin(row, packed, elapsedMs) {
+  const result = checkPinLog(row.seed, packed, elapsedMs);
+  if (result.reason) throw implausible(row, result.reason);
+  return result;
 }
 
 // Head to head: a flag goes to the first right answer, so two players in

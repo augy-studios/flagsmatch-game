@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <title>Learn every flag | Flags Match</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="description" content="Every flag in Flags Match, with its colours, stars, stripes and more. Filter them to learn what sets each apart.">
+
+    <script>
+        (function () {
+            var k = "flagsmatch";
+            var m = localStorage.getItem(k + ".mode") || "light";
+
+            // Time based mode. Resolved here rather than in theme.js because
+            // theme.js runs after first paint, and an evening reader would
+            // otherwise watch a white page turn dark. Keep the two hours in
+            // step with LIGHT_FROM_HOUR and LIGHT_UNTIL_HOUR in js/theme.js.
+            document.documentElement.setAttribute("data-mode-preference", m);
+            if (m === "time") {
+                var h = new Date().getHours();
+                m = h >= 9 && h < 18 ? "light" : "dark";
+            }
+
+            var c = localStorage.getItem(k + ".colorTheme") || "classic";
+            document.documentElement.setAttribute("data-mode", m);
+            document.documentElement.setAttribute("data-color-theme", c);
+        })();
+    </script>
+
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-FMCYFTFPEL"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+
+        function gtag() {
+            dataLayer.push(arguments);
+        }
+        gtag('js', new Date());
+
+        gtag('config', 'G-FMCYFTFPEL');
+    </script>
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9715826188316382"
+        crossorigin="anonymous"></script>
+
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="canonical" href="https://flagsmatch.uwuapps.org/learn" />
+
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://flagsmatch.uwuapps.org/learn" />
+    <meta property="og:title" content="Learn every flag | Flags Match" />
+    <meta property="og:site_name" content="UwU Apps" />
+    <meta property="og:description" content="Every flag in Flags Match, with its colours, stars, stripes and more. Filter them to learn what sets each apart." />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/css/theme.css">
+    <link rel="stylesheet" href="/css/style.css">
+    <meta name="theme-color" content="#ccffcc" />
+    <meta name="application-name" content="Flags Match" />
+    <meta name="apple-mobile-web-app-title" content="Flags Match" />
+
+    <!-- Embed Image -->
+    <link rel="apple-touch-icon" href="/XFM-192.png">
+    <link rel="icon" href="/favicon.ico">
+    <link rel="shortcut icon" href="/favicon.ico">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:image:src" content="https://flagsmatch.uwuapps.org/XFM-512.png">
+    <meta property="og:image" content="https://flagsmatch.uwuapps.org/XFM-512.png" />
+</head>
+
+<body>
+    <div id="app" class="page page-wide">
+        <header class="topbar glass">
+            <a class="brand" href="/">
+                <img class="brand-icon" src="/XFM-192.png" alt="" width="28" height="28">
+                <span class="brand-name">Flags Match</span>
+            </a>
+            <div class="topbar-actions">
+                <button id="themeBtn" class="icon-btn" type="button" aria-haspopup="dialog" aria-label="Theme">
+                    <span data-icon="sun"></span>
+                </button>
+                <a id="coffeeBtn" class="icon-btn" href="https://donate.stripe.com/28o2akeAr3hv0DK6oo"
+                    target="_blank" rel="noopener noreferrer" aria-label="Buy Augy a Coffee">
+                    <span data-icon="coffee"></span>
+                </a>
+            </div>
+        </header>
+
+        <nav class="site-nav" aria-label="Pages">
+            <a href="/"><span data-icon="play"></span>Play</a>
+            <a href="/leaderboard"><span data-icon="trophy"></span>Leaderboard</a>
+            <a href="/learn"><span data-icon="book"></span>Learn</a>
+        </nav>
+
+        <main class="card glass learn-page" aria-labelledby="learnTitle">
+            <h2 id="learnTitle" class="page-title">Learn every flag</h2>
+            <p class="learn-lead">All 194 flags in the game, with the traits Flag Grid asks about.</p>
+
+            <div class="learn-bar">
+                <label for="learnSearch" class="visually-hidden">Search a country</label>
+                <input id="learnSearch" class="field" type="search" placeholder="Search a country" autocomplete="off" spellcheck="false">
+                <p id="learnCount" class="learn-count" role="status" aria-live="polite"></p>
+                <div class="mode-toggle view-pick" id="viewPick" role="radiogroup" aria-label="View">
+                    <button class="mode-btn" type="button" role="radio" aria-checked="true" data-view="cards"><span data-icon="cards"></span>Cards</button>
+                    <button class="mode-btn" type="button" role="radio" aria-checked="false" data-view="list"><span data-icon="list"></span>List</button>
+                </div>
+            </div>
+
+            <div class="learn-layout">
+                <details class="learn-filters" id="learnFilters" open>
+                    <summary><span data-icon="filter"></span>Filter <button id="clearFilters" class="link-btn" type="button">Clear all</button></summary>
+                    <p class="field-note">Tap a tag once to show only flags with it, twice to leave them out.</p>
+                    <div id="filterGroups"></div>
+                </details>
+                <ul id="learnList" class="learn-list cards"></ul>
+            </div>
+        </main>
+
+        <footer class="foot">
+            <p>Made with <span class="footer-heart" data-icon="heartFilled" aria-label="love" role="img"></span> by Augy</p>
+            <p class="credits">
+                Country data from <a href="https://github.com/mledoze/countries" target="_blank" rel="noopener noreferrer">mledoze/countries</a>
+                (ODbL), flags from <a href="https://flagcdn.com" target="_blank" rel="noopener noreferrer">Flagpedia</a>,
+                map from <a href="https://www.naturalearthdata.com" target="_blank" rel="noopener noreferrer">Natural Earth</a>.
+            </p>
+        </footer>
+    </div>
+
+
+    <!-- Theme picker modal -->
+    <div class="modal-backdrop hidden" id="themeModal">
+        <div class="modal glass" role="dialog" aria-modal="true" aria-labelledby="themeModalTitle">
+            <div class="modal-head">
+                <h2 id="themeModalTitle">Theme</h2>
+                <button class="icon-btn small" type="button" data-close-modal="themeModal" aria-label="Close">
+                    <span data-icon="close"></span>
+                </button>
+            </div>
+            <p class="modal-section-label">Mode</p>
+            <div class="mode-toggle" id="modeToggle">
+                <button class="mode-btn" type="button" data-mode="light" aria-pressed="false"><span data-icon="sun"></span>Light</button>
+                <button class="mode-btn" type="button" data-mode="dark" aria-pressed="false"><span data-icon="moon"></span>Dark</button>
+                <button class="mode-btn mode-btn-wide" type="button" data-mode="time" aria-pressed="false"><span data-icon="clock"></span>Time-based</button>
+            </div>
+            <p class="mode-note" id="modeNote" hidden></p>
+            <p class="modal-section-label">Brand colour</p>
+            <div class="swatch-grid" id="swatchGrid"></div>
+        </div>
+    </div>
+
+    <script type="module" src="/js/learn.js"></script>
+</body>
+
+</html>

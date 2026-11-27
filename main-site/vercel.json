@@ -6,16 +6,25 @@
     "rewrites": [{
         "source": "/",
         "destination": "/"
+    }, {
+        "source": "/r/:code",
+        "destination": "/"
     }],
     "functions": {
         "api/game/start.js": {
-            "includeFiles": "js/{countries,rules,seed}.js"
+            "includeFiles": "js/{countries,rules,seed,quiz,grid,traits,peek,pinpoint}.js"
         },
         "api/game/finish.js": {
-            "includeFiles": "js/{countries,rules,seed,quiz,log,score}.js"
+            "includeFiles": "js/{countries,rules,seed,quiz,log,score,grid,traits,peek,pinpoint}.js"
         },
         "api/game/submit.js": {
-            "includeFiles": "js/{countries,rules,seed,quiz,log,score}.js"
+            "includeFiles": "js/{countries,rules,seed,quiz,log,score,grid,traits,peek,pinpoint}.js"
+        },
+        "api/replay/share.js": {
+            "includeFiles": "js/{countries,rules,seed,quiz,log,score,grid,traits,peek,pinpoint,replays}.js"
+        },
+        "api/replay/index.js": {
+            "includeFiles": "js/{countries,rules,seed,quiz,log,score,grid,traits,peek,pinpoint,replays}.js"
         }
     },
     "headers": [{

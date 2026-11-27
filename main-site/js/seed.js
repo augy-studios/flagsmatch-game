@@ -17,8 +17,8 @@ import { REGIONS, DIFFICULTIES, maxCount } from "./rules.js";
 
 // No vowels, and no 0 O 1 I: a seed read aloud cannot be misheard and
 // cannot spell a word.
-const ALPHABET = "BCDFGHJKLMNPQRSTVWXYZ23456789";
-const BODY_LENGTH = 8;
+export const ALPHABET = "BCDFGHJKLMNPQRSTVWXYZ23456789";
+export const BODY_LENGTH = 8;
 export const SEED_MAX = 20;
 
 // 32 bit string hash (cyrb53's mixing, one half of it).
@@ -46,7 +46,7 @@ export function randomSource(seedNumber) {
   };
 }
 
-function randomBody() {
+export function randomBody() {
   // Bytes at or above the limit would make some characters likelier.
   const limit = 256 - (256 % ALPHABET.length);
   let body = "";
@@ -57,7 +57,7 @@ function randomBody() {
   return body;
 }
 
-const isBody = (s) => s.length === BODY_LENGTH && [...s].every((c) => ALPHABET.includes(c));
+export const isBody = (s) => s.length === BODY_LENGTH && [...s].every((c) => ALPHABET.includes(c));
 
 // null when the settings are not a game that can be played.
 export function buildSeed(region, difficulty, count, body) {

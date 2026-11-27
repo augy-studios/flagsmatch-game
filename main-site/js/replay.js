@@ -61,6 +61,10 @@ export class Replay {
   // first flag and playing when `autoplay` is set.
   load(record, { autoplay = false } = {}) {
     this.pause();
+    // The other games' replays share the speed; pick up a change there.
+    const saved = Number(store.get(SPEED_STORAGE));
+    if (SPEEDS.includes(saved)) this.speed = saved;
+    this.syncSpeed();
     this.active = true;
     this.record = record;
     const { game, entries } = record;

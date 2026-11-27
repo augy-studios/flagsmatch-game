@@ -40,7 +40,7 @@
 //    in their own cache, kept across versions, and an install only fetches
 //    the ones it does not already have.
 
-const VERSION = "flagsmatch-v8";
+const VERSION = "flagsmatch-v13";
 const FLAGS_VERSION = "flagsmatch-flags-v1";
 
 const SHELL = `flagsmatch-shell-${VERSION}`;
@@ -56,9 +56,12 @@ const FONT_CSS = "https://fonts.googleapis.com/css2?family=Jua&display=swap";
 
 // Addresses the browser asks for. "/index.html" is absent because cleanUrls
 // redirects it to "/", and a redirected response cannot answer a
-// navigation. 404.html is absent: offline, an unknown path gets the shell.
+// navigation; the other pages are listed by their clean address for the
+// same reason. 404.html is absent: offline, an unknown path gets the shell.
 const PRECACHE = [
   "/",
+  "/leaderboard",
+  "/learn",
 
   "/css/theme.css",
   "/css/style.css",
@@ -68,19 +71,33 @@ const PRECACHE = [
   "/js/colors.js",
   "/js/countries.js",
   "/js/game.js",
+  "/js/grid.js",
+  "/js/grid-game.js",
   "/js/icons.js",
   "/js/leaderboard.js",
+  "/js/learn.js",
   "/js/log.js",
+  "/js/mapdata.js",
   "/js/multiplayer.js",
   "/js/net.js",
+  "/js/peek.js",
+  "/js/peek-game.js",
+  "/js/pinpoint.js",
+  "/js/pinpoint-game.js",
   "/js/qr.js",
   "/js/quiz.js",
   "/js/replay.js",
+  "/js/replay-kit.js",
+  "/js/replays.js",
   "/js/rules.js",
   "/js/score.js",
   "/js/seed.js",
   "/js/settings.js",
+  "/js/share.js",
+  "/js/shell.js",
+  "/js/suggest.js",
   "/js/theme.js",
+  "/js/traits.js",
   "/js/ui.js",
   "/js/update-bar.js",
   "/js/view.js",
@@ -207,7 +224,10 @@ async function navigation(request, url) {
   const shell = await caches.open(SHELL);
 
   // Join and replay links are the game page with a query; they get the
-  // shell too, which is what lets a shared replay open offline.
+  // shell too, which is what lets a shared replay open offline. A short
+  // replay link, /r/<code>, is the game page too; it needs the network to
+  // say what it stands for, and the page says so offline.
+  if (url.pathname.startsWith("/r/")) return (await shell.match("/")) ?? fetch(request);
   const own = await shell.match(url.pathname);
   if (own) return own;
 

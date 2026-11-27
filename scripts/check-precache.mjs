@@ -27,7 +27,8 @@ const entries = block[1]
   .filter(Boolean);
 
 // cleanUrls is on, so "/" is index.html on disk.
-const onDisk = (route) => (route === "/" ? "index.html" : route.replace(/^\//, ""));
+// A clean page address ("/learn") is its .html file.
+const onDisk = (route) => (route === "/" ? "index.html" : /\/[^./]+$/.test(route) ? `${route.slice(1)}.html` : route.replace(/^\//, ""));
 
 const seen = new Set();
 const missing = [];
@@ -39,6 +40,11 @@ for (const route of entries) {
 }
 
 const unlisted = [];
+for (const f of readdirSync(ROOT)) {
+  if (!f.endsWith(".html") || f === "404.html") continue;
+  const route = f === "index.html" ? "/" : `/${f.slice(0, -5)}`;
+  if (!seen.has(route)) unlisted.push(route);
+}
 for (const [dir, ext] of [["js", ".js"], ["js/vendor", ".js"], ["css", ".css"]]) {
   const full = join(ROOT, dir);
   if (!existsSync(full)) continue;

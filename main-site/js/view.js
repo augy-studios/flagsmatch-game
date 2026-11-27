@@ -27,7 +27,7 @@ let onScreen = -1; // the country whose flag the image holds
 
 const blobs = new Map(); // country index -> Promise of a blob: URL
 
-function flagBlob(index) {
+export function flagBlob(index) {
   let url = blobs.get(index);
   if (!url) {
     url = fetch(flagUrl(index))

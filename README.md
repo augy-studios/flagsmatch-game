@@ -1,7 +1,11 @@
 # Flags Match
 
-Name the country from its flag. Pick a region, a difficulty and how many
-flags, play alone or with others on the same network, watch the whole game
+Name the country from its flag, fill a Flag Grid (nine cells, each
+wanting a flag that fits its row and its column), name a flag in Flag
+Peek while it shows itself a patch at a time, or play Pinpoint: the map
+points at a country, you name it and find its flag by what is on it. Browse every flag and its
+traits on the Learn page. In the classic game, pick a region, a difficulty
+and how many flags, play alone or with others on the same network, watch the whole game
 back as an instant replay, and share it as a link. Every game has a seed that
 can be copied and played again, and games on a seed the server picked can go
 on a leaderboard.
@@ -58,10 +62,15 @@ node scripts/check-precache.mjs    # everything the app loads, every flag, works
 node scripts/check-theme.mjs       # pre-paint script matches js/theme.js
 node scripts/test-quiz.mjs         # seeds, games, typed answers, logs, scoring
 node scripts/test-verify.mjs       # the API's check on a finished game, without a database
+node scripts/test-grid.mjs         # Flag Grid: traits, grids, logs, scoring, the API's check
+node scripts/test-peek.mjs         # Flag Peek: seeds, games, logs, scoring, the API's check
+node scripts/test-pinpoint.mjs     # Pinpoint: the map data, seeds, games, logs, scoring, the API's check
+node scripts/test-replays.mjs      # shared replays: every game reads back, long links, short link codes
 ```
 
 **If you change `js/countries.js`, `js/rules.js`, `js/seed.js`, `js/quiz.js`,
-`js/log.js` or `js/score.js`,** seeds and replay links from before the change
+`js/log.js`, `js/score.js`, `js/grid.js`, `js/traits.js`, `js/peek.js` or
+`js/pinpoint.js`,** seeds and replay links from before the change
 may play a different game, and games played on the old build stop verifying:
 the API rebuilds every game with the code it has now. Deploy such changes
 when a few failed submissions from open tabs are acceptable.
@@ -75,6 +84,17 @@ downloads every flag into `main-site/flags/` from
 its header first, since the order of the list is part of every seed. The
 original game fetched both live from restcountries.com, whose v3.1 API has
 since been retired, which is what broke it.
+
+`main-site/js/traits.js` is each flag's colours (named from Expert's pie
+data, plus the colour of a clear symbol the pie misses, such as Argentina's
+sun) and marks (stars, stripes, crosses and so on, checked by hand; a
+Union Jack in a canton is not a cross), for Flag Grid, Pinpoint's filters
+and Learn. Its header says what each mark means.
+
+`node scripts/vendor-map.mjs` builds `main-site/js/mapdata.js`, Pinpoint's
+map: Natural Earth's 1:50m countries (public domain, by way of world-atlas,
+ISC) on one Mercator plane, with a dot for each of the 36 countries too
+small to see. Its header says what it needs.
 
 `node scripts/vendor-colors.mjs` measures each flag in `main-site/flags/`
 into `main-site/js/colors.js`, the colours and shares Expert's pie charts

@@ -1,89 +1,13 @@
-import { COLOR_THEMES, applyColorTheme, applyMode, getStoredColorTheme, getStoredMode, getModePreference, initTheme } from "./theme.js";
-import { hydrateIcons, openModal, closeModal, closeTopModal } from "./ui.js";
-import { initUpdateBar } from "./update-bar.js";
-import { initGame, readReplayLink } from "./game.js";
+import { initShell, finishShell } from "./shell.js";
+import { initGame, readReplayLink, watch as watchClassic, clearReplayParams } from "./game.js";
+import { initGrid, watchGrid } from "./grid-game.js";
+import { initPeek, watchPeek } from "./peek-game.js";
+import { initPinpoint, watchPin } from "./pinpoint-game.js";
+import { readReplay, fromLongLink } from "./replays.js";
+import { codeFromPath } from "./share.js";
+import { api } from "./api.js";
 import { initMultiplayer } from "./multiplayer.js";
-import { initLeaderboard } from "./leaderboard.js";
 import { initSettings } from "./settings.js";
-
-/* Theme modal, per uwuapps-theme.md section 6. */
-
-function buildThemeModal() {
-  const grid = document.getElementById("swatchGrid");
-  grid.innerHTML = COLOR_THEMES.map(
-    (t) => `
-      <button class="swatch" data-theme-id="${t.id}" style="--swatch-color:${t.hex}" type="button" aria-label="${t.label}">
-        <span class="swatch-dot"></span>
-        <span class="swatch-label">${t.label}</span>
-      </button>`
-  ).join("");
-
-  syncThemeModalState();
-
-  grid.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-theme-id]");
-    if (!btn) return;
-    applyColorTheme(btn.dataset.themeId);
-    syncThemeModalState();
-  });
-
-  document.getElementById("modeToggle").addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-mode]");
-    if (!btn) return;
-    applyMode(btn.dataset.mode);
-    syncThemeModalState();
-  });
-
-  // A tab left open across 09:00 or 18:00 re-resolves itself; redraw the
-  // modal so the note and pressed state stay in step with the change.
-  document.addEventListener("uwu:modechange", syncThemeModalState);
-}
-
-function syncThemeModalState() {
-  const activeTheme = getStoredColorTheme();
-  const activePreference = getModePreference();
-  const resolvedMode = getStoredMode();
-
-  document.querySelectorAll("#swatchGrid .swatch").forEach((el) => {
-    el.classList.toggle("active", el.dataset.themeId === activeTheme);
-  });
-  document.querySelectorAll("#modeToggle .mode-btn").forEach((el) => {
-    const isActive = el.dataset.mode === activePreference;
-    el.classList.toggle("active", isActive);
-    el.setAttribute("aria-pressed", String(isActive));
-  });
-
-  const note = document.getElementById("modeNote");
-  if (note) {
-    note.hidden = activePreference !== "time";
-    if (activePreference === "time") {
-      note.textContent = `Following the clock. Currently ${resolvedMode}.`;
-    }
-  }
-
-  updateThemeButtonIcon();
-}
-
-function updateThemeButtonIcon() {
-  const span = document.querySelector("#themeBtn [data-icon]");
-  span.setAttribute("data-icon", getStoredMode() === "dark" ? "moon" : "sun");
-  hydrateIcons(document.getElementById("themeBtn"));
-}
-
-function wireModals() {
-  document.querySelectorAll("[data-close-modal]").forEach((btn) => {
-    btn.addEventListener("click", () => closeModal(btn.dataset.closeModal));
-  });
-  document.querySelectorAll(".modal-backdrop").forEach((backdrop) => {
-    backdrop.addEventListener("click", (e) => {
-      if (e.target === backdrop) closeModal(backdrop.id);
-    });
-  });
-  document.getElementById("themeBtn").addEventListener("click", () => openModal("themeModal"));
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") closeTopModal();
-  });
-}
 
 // A join link: /?join=CODE. Read once, then taken out of the address so a
 // reload does not ask to join again.
@@ -98,22 +22,57 @@ function takeJoinCode() {
   return joinCode;
 }
 
+// A replay of any game, { game, seed, log, mode }, on its game's screen.
+function openReplay(raw) {
+  const r = readReplay(raw);
+  if (r) r.verified = raw.verified ?? null;
+  if (!r) {
+    clearReplayParams();
+    document.getElementById("startNote").textContent = "That replay link is damaged, or from a different version of the game.";
+    return;
+  }
+  if (r.game === "classic") watchClassic({ seed: r.seed, game: r.game_, entries: r.entries, mode: r.mode, shared: true, verified: r.verified });
+  else if (r.game === "grid") watchGrid(r);
+  else if (r.game === "peek") watchPeek(r);
+  else watchPin(r);
+}
+
+// /r/<code>: what it stands for comes from the API. It stays in the
+// address while it is watched, so a reload shows it again.
+async function openShortLink(code) {
+  const note = document.getElementById("startNote");
+  note.textContent = "Opening the replay.";
+  try {
+    openReplay(await api.replay(code));
+    note.textContent = "";
+  } catch (err) {
+    clearReplayParams();
+    note.textContent =
+      err.code === "offline"
+        ? "That replay link needs a connection to open."
+        : err.code === "not_found"
+          ? "There is no replay at that link."
+          : "That replay could not be opened. Try the link again in a moment.";
+  }
+}
+
 function boot() {
-  initTheme();
-  hydrateIcons();
-  updateThemeButtonIcon();
-  buildThemeModal();
-  wireModals();
-  initLeaderboard();
+  initShell();
   initSettings();
   const joinCode = takeJoinCode();
   // A shared replay: /?watch=...&seed=...&mode=...; see game.js. It stays
   // in the address while it is watched, so a reload shows it again.
   const replayLink = readReplayLink(new URLSearchParams(location.search));
   initGame({ replayLink });
+  initGrid();
+  initPeek();
+  initPinpoint();
   initMultiplayer({ joinCode });
-  hydrateIcons();
-  initUpdateBar();
+  const code = codeFromPath();
+  const other = fromLongLink(new URLSearchParams(location.search));
+  if (code) openShortLink(code);
+  else if (other && other.game !== "classic") openReplay(other);
+  finishShell();
 }
 
 boot();

@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <title>Leaderboard | Flags Match</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="description" content="The best Flags Match players, game by game: Classic, Flag Grid, Flag Peek and Pinpoint.">
+
+    <script>
+        (function () {
+            var k = "flagsmatch";
+            var m = localStorage.getItem(k + ".mode") || "light";
+
+            // Time based mode. Resolved here rather than in theme.js because
+            // theme.js runs after first paint, and an evening reader would
+            // otherwise watch a white page turn dark. Keep the two hours in
+            // step with LIGHT_FROM_HOUR and LIGHT_UNTIL_HOUR in js/theme.js.
+            document.documentElement.setAttribute("data-mode-preference", m);
+            if (m === "time") {
+                var h = new Date().getHours();
+                m = h >= 9 && h < 18 ? "light" : "dark";
+            }
+
+            var c = localStorage.getItem(k + ".colorTheme") || "classic";
+            document.documentElement.setAttribute("data-mode", m);
+            document.documentElement.setAttribute("data-color-theme", c);
+        })();
+    </script>
+
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-FMCYFTFPEL"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+
+        function gtag() {
+            dataLayer.push(arguments);
+        }
+        gtag('js', new Date());
+
+        gtag('config', 'G-FMCYFTFPEL');
+    </script>
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9715826188316382"
+        crossorigin="anonymous"></script>
+
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="canonical" href="https://flagsmatch.uwuapps.org/leaderboard" />
+
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://flagsmatch.uwuapps.org/leaderboard" />
+    <meta property="og:title" content="Leaderboard | Flags Match" />
+    <meta property="og:site_name" content="UwU Apps" />
+    <meta property="og:description" content="The best Flags Match players, game by game: Classic, Flag Grid, Flag Peek and Pinpoint." />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/css/theme.css">
+    <link rel="stylesheet" href="/css/style.css">
+    <meta name="theme-color" content="#ccffcc" />
+    <meta name="application-name" content="Flags Match" />
+    <meta name="apple-mobile-web-app-title" content="Flags Match" />
+
+    <!-- Embed Image -->
+    <link rel="apple-touch-icon" href="/XFM-192.png">
+    <link rel="icon" href="/favicon.ico">
+    <link rel="shortcut icon" href="/favicon.ico">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:image:src" content="https://flagsmatch.uwuapps.org/XFM-512.png">
+    <meta property="og:image" content="https://flagsmatch.uwuapps.org/XFM-512.png" />
+</head>
+
+<body>
+    <div id="app" class="page">
+        <header class="topbar glass">
+            <a class="brand" href="/">
+                <img class="brand-icon" src="/XFM-192.png" alt="" width="28" height="28">
+                <span class="brand-name">Flags Match</span>
+            </a>
+            <div class="topbar-actions">
+                <button id="themeBtn" class="icon-btn" type="button" aria-haspopup="dialog" aria-label="Theme">
+                    <span data-icon="sun"></span>
+                </button>
+                <a id="coffeeBtn" class="icon-btn" href="https://donate.stripe.com/28o2akeAr3hv0DK6oo"
+                    target="_blank" rel="noopener noreferrer" aria-label="Buy Augy a Coffee">
+                    <span data-icon="coffee"></span>
+                </a>
+            </div>
+        </header>
+
+        <nav class="site-nav" aria-label="Pages">
+            <a href="/"><span data-icon="play"></span>Play</a>
+            <a href="/leaderboard"><span data-icon="trophy"></span>Leaderboard</a>
+            <a href="/learn"><span data-icon="book"></span>Learn</a>
+        </nav>
+
+        <main class="card glass board-page" aria-labelledby="boardTitle">
+            <h2 id="boardTitle" class="page-title">Leaderboard</h2>
+
+            <div class="board-controls">
+                <div class="mode-toggle game-tabs quarters" id="gameTabs" role="tablist" aria-label="Game">
+                    <button class="mode-btn" type="button" role="tab" data-game="classic" aria-selected="true" aria-controls="boardBody"><span data-icon="flag"></span>Classic</button>
+                    <button class="mode-btn" type="button" role="tab" data-game="grid" aria-selected="false" aria-controls="boardBody"><span data-icon="grid"></span>Flag Grid</button>
+                    <button class="mode-btn" type="button" role="tab" data-game="peek" aria-selected="false" aria-controls="boardBody"><span data-icon="eye"></span>Flag Peek</button>
+                    <button class="mode-btn" type="button" role="tab" data-game="pinpoint" aria-selected="false" aria-controls="boardBody"><span data-icon="pin"></span>Pinpoint</button>
+                </div>
+                <div class="mode-toggle" id="boardTabs" role="tablist" aria-label="Board">
+                    <button class="mode-btn" type="button" role="tab" data-board="best" aria-selected="true" aria-controls="boardBody">Best score</button>
+                    <button class="mode-btn" type="button" role="tab" data-board="total" aria-selected="false" aria-controls="boardBody">Total points</button>
+                </div>
+            </div>
+
+            <div class="board-sub">
+                <p id="boardNote" class="board-note"></p>
+                <button id="pointsBtn" class="btn btn-quiet pill" type="button" aria-haspopup="dialog"><span data-icon="help"></span>How points work</button>
+            </div>
+
+            <div id="boardBody" class="board-body board-page-body" role="tabpanel" aria-live="polite"></div>
+            <p class="mode-note">
+                Only games on a seed the server picked count. Anyone who picks the same name shares its entry.
+            </p>
+        </main>
+
+        <footer class="foot">
+            <p>Made with <span class="footer-heart" data-icon="heartFilled" aria-label="love" role="img"></span> by Augy</p>
+            <p class="credits">
+                Country data from <a href="https://github.com/mledoze/countries" target="_blank" rel="noopener noreferrer">mledoze/countries</a>
+                (ODbL), flags from <a href="https://flagcdn.com" target="_blank" rel="noopener noreferrer">Flagpedia</a>,
+                map from <a href="https://www.naturalearthdata.com" target="_blank" rel="noopener noreferrer">Natural Earth</a>.
+            </p>
+        </footer>
+    </div>
+
+    <!-- How points work -->
+    <div class="modal-backdrop hidden" id="pointsModal">
+        <div class="modal glass points-modal" role="dialog" aria-modal="true" aria-labelledby="pointsTitle">
+            <div class="modal-head">
+                <h2 id="pointsTitle">How points work</h2>
+                <button class="icon-btn small" type="button" data-close-modal="pointsModal" aria-label="Close">
+                    <span data-icon="close"></span>
+                </button>
+            </div>
+            <div class="mode-toggle quarters" id="pointsTabs" role="tablist" aria-label="Game">
+                <button class="mode-btn" type="button" role="tab" data-game="classic" aria-selected="true">Classic</button>
+                <button class="mode-btn" type="button" role="tab" data-game="grid" aria-selected="false">Flag Grid</button>
+                <button class="mode-btn" type="button" role="tab" data-game="peek" aria-selected="false">Flag Peek</button>
+                <button class="mode-btn" type="button" role="tab" data-game="pinpoint" aria-selected="false">Pinpoint</button>
+            </div>
+
+            <section class="points" data-points="classic">
+                <p>Every right answer earns points; a wrong answer or a skip earns none and ends your streak.</p>
+                <table class="points-table">
+                    <tbody>
+                        <tr><th scope="row">Each right answer</th><td>100, plus up to 100 for speed: all of it within 2 s, none at 15 s</td></tr>
+                        <tr><th scope="row">Streak</th><td>+10% for each right answer in a row before it, up to +50%</td></tr>
+                        <tr><th scope="row">Progress</th><td>+0% on the first flag, rising evenly to +100% on the last</td></tr>
+                        <tr><th scope="row">Difficulty</th><td>Easy ×1, Normal ×1.5, Hard ×3, Expert ×4</td></tr>
+                        <tr><th scope="row">Help (Expert)</th><td>−15% of the flag for each wrong guess, −25% for each hint, never below 10%</td></tr>
+                        <tr><th scope="row">Finishing</th><td>10 × right answers × accuracy, times the difficulty</td></tr>
+                    </tbody>
+                </table>
+                <p>So a game scores more the harder and longer it is, the further into it an answer comes, and the quicker each answer is. Games with others score each player the same way, from their own flags.</p>
+            </section>
+
+            <section class="points hidden" data-points="grid">
+                <p>Each cell wants a flag that fits its row and its column. A flag can fill only one cell, and three wrong guesses end the grid.</p>
+                <table class="points-table">
+                    <tbody>
+                        <tr><th scope="row">Each right cell</th><td>100, plus 400 ÷ the number of flags that fit it: a cell only one flag fits is worth 500, one that 20 fit is worth 120</td></tr>
+                        <tr><th scope="row">Speed</th><td>Up to 100 for each right cell: all of it if the whole grid took 60 s or less, none at 5 minutes</td></tr>
+                        <tr><th scope="row">A full grid</th><td>+200, and +150 for each life left</td></tr>
+                        <tr><th scope="row">Free guesses</th><td>A name that is not a country, a flag already in the grid, or one already tried in that cell costs nothing</td></tr>
+                    </tbody>
+                </table>
+                <p>When a grid ends, tap any cell to see every flag that fits it.</p>
+            </section>
+
+            <section class="points hidden" data-points="peek">
+                <p>A new patch of the flag opens every 3 seconds, scattered anywhere, up to 8. The flag runs out 9 seconds after the last one.</p>
+                <table class="points-table">
+                    <tbody>
+                        <tr><th scope="row">Each right flag</th><td>100, plus up to 400 for speed: all of it straight away, falling evenly to none once the last patch is open</td></tr>
+                        <tr><th scope="row">Wrong guesses</th><td>−15% of the flag for each, never below 10%. A name that is not a country, or one already tried, is free</td></tr>
+                        <tr><th scope="row">Finishing</th><td>10 × right flags × accuracy</td></tr>
+                    </tbody>
+                </table>
+                <p>So a longer game can score more, and the quicker you name each flag, the better.</p>
+            </section>
+
+            <section class="points hidden" data-points="pinpoint">
+                <p>The map points at a country. Each round has two halves: name the country, then find its flag among all of them.</p>
+                <table class="points-table">
+                    <tbody>
+                        <tr><th scope="row">The name</th><td>100, plus up to 100 for speed: all of it within 5 s of the map pointing, none at 30 s. −15% for each wrong guess, never below 10%. Nothing if you give it up</td></tr>
+                        <tr><th scope="row">The flag</th><td>100, plus up to 100 for speed: all of it within 5 s, none at 40 s. Nothing for the wrong flag</td></tr>
+                        <tr><th scope="row">Finishing</th><td>10 × countries both named and flagged × accuracy</td></tr>
+                    </tbody>
+                </table>
+                <p>Filtering the flags by what is on them costs nothing; only right answers and time count.</p>
+            </section>
+
+            <p class="mode-note">Scores are worked out by the server from your answers, never taken from the page.</p>
+        </div>
+    </div>
+
+    <!-- Theme picker modal -->
+    <div class="modal-backdrop hidden" id="themeModal">
+        <div class="modal glass" role="dialog" aria-modal="true" aria-labelledby="themeModalTitle">
+            <div class="modal-head">
+                <h2 id="themeModalTitle">Theme</h2>
+                <button class="icon-btn small" type="button" data-close-modal="themeModal" aria-label="Close">
+                    <span data-icon="close"></span>
+                </button>
+            </div>
+            <p class="modal-section-label">Mode</p>
+            <div class="mode-toggle" id="modeToggle">
+                <button class="mode-btn" type="button" data-mode="light" aria-pressed="false"><span data-icon="sun"></span>Light</button>
+                <button class="mode-btn" type="button" data-mode="dark" aria-pressed="false"><span data-icon="moon"></span>Dark</button>
+                <button class="mode-btn mode-btn-wide" type="button" data-mode="time" aria-pressed="false"><span data-icon="clock"></span>Time-based</button>
+            </div>
+            <p class="mode-note" id="modeNote" hidden></p>
+            <p class="modal-section-label">Brand colour</p>
+            <div class="swatch-grid" id="swatchGrid"></div>
+        </div>
+    </div>
+
+    <script type="module" src="/js/leaderboard.js"></script>
+</body>
+
+</html>

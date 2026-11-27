@@ -5,6 +5,8 @@ const KEY_STORAGE = "flagsmatch.clientKey";
 // A start ticket that has not come back by now is not worth waiting for:
 // the game starts without one, and says it is not scored.
 const START_TIMEOUT_MS = 6000;
+// Past this, sharing gives up on a short link and shares the long one.
+const SHARE_TIMEOUT_MS = 5000;
 
 export class ApiError extends Error {
   constructor(status, code, message) {
@@ -70,4 +72,7 @@ export const api = {
   submit: (gameId, log, name) => call("POST", "/api/game/submit", { game_id: gameId, log, name, client_key: clientKey() }),
   checkName: (name) => call("POST", "/api/leaderboard/name", { name }),
   leaderboard: (board) => call("GET", `/api/leaderboard?board=${encodeURIComponent(board)}`),
+  // A short link for a replay, and what one stands for.
+  shareReplay: (replay) => call("POST", "/api/replay/share", replay, { timeout: SHARE_TIMEOUT_MS }),
+  replay: (code) => call("GET", `/api/replay?code=${encodeURIComponent(code)}`),
 };

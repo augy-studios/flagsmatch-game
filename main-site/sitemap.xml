@@ -3,4 +3,10 @@
     <url>
         <loc>https://flagsmatch.uwuapps.org/</loc>
     </url>
+    <url>
+        <loc>https://flagsmatch.uwuapps.org/leaderboard</loc>
+    </url>
+    <url>
+        <loc>https://flagsmatch.uwuapps.org/learn</loc>
+    </url>
 </urlset>

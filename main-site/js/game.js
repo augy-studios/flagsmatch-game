@@ -22,8 +22,8 @@ import { api } from "./api.js";
 import * as view from "./view.js";
 import { Replay } from "./replay.js";
 import { getSettings, saveSettings, onSettingsChange } from "./settings.js";
-import { openLeaderboard } from "./leaderboard.js";
 import { copyText, hydrateIcons, store } from "./ui.js";
+import { shareReplay, sharedScoreText } from "./share.js";
 
 const $ = (id) => document.getElementById(id);
 const SETUP_STORAGE = "flagsmatch.setup";
@@ -32,10 +32,12 @@ const QUIT_ARM_MS = 3000;
 
 /* ---- the new-game screen ---- */
 
-const setup = { region: "W", difficulty: "N", count: 10, custom: false, format: "race" };
+const setup = { game: "classic", region: "W", difficulty: "N", count: 10, custom: false, format: "race" };
+const GAMES = ["classic", "grid", "peek", "pinpoint"];
 
 function loadSetup() {
   const saved = store.getJSON(SETUP_STORAGE) ?? {};
+  if (GAMES.includes(saved.game)) setup.game = saved.game;
   if (regionById(saved.region)) setup.region = saved.region;
   if (difficultyById(saved.difficulty)) setup.difficulty = saved.difficulty;
   if (Number.isInteger(saved.count) && saved.count >= 1) setup.count = saved.count;
@@ -73,6 +75,11 @@ function syncSetup() {
   check("difficultyPick", "data-difficulty", setup.difficulty);
   check("countPick", "data-count", setup.custom ? "custom" : setup.count);
   check("formatPick", "data-format", setup.format);
+  check("gamePick", "data-game", setup.game);
+  $("classicSetup").classList.toggle("hidden", setup.game !== "classic");
+  $("gridSetup").classList.toggle("hidden", setup.game !== "grid");
+  $("peekSetup").classList.toggle("hidden", setup.game !== "peek");
+  $("pinSetup").classList.toggle("hidden", setup.game !== "pinpoint");
   $("countPick")
     .querySelectorAll("[data-count]")
     .forEach((b) => {
@@ -167,7 +174,7 @@ export function getSetup() {
 
 /* ---- panels ---- */
 
-const PANELS = ["setup", "net", "play"];
+const PANELS = ["setup", "net", "play", "grid", "peek", "pin"];
 
 export function showPanel(name) {
   for (const id of PANELS) $(id).classList.toggle("hidden", id !== name);
@@ -264,7 +271,7 @@ export function takeHint(tries, question) {
 let solo = null; // the game being played alone
 let starting = false;
 
-function unrankedReason(err) {
+export function unrankedReason(err) {
   switch (err?.code) {
     case "offline":
       return "This game started offline, so it is not scored for the leaderboard.";
@@ -440,7 +447,7 @@ export function showResult(record, { role = null } = {}) {
   $("resultReason").textContent =
     describeSettings(record.seed) + (record.mode !== "solo" ? `, ${MODE_LABELS[record.mode]}` : "");
   $("resultScore").textContent = record.shared
-    ? "A shared replay shows no score: a link can be edited, and only the leaderboard's scores are checked."
+    ? sharedScoreText(record.verified)
     : `${s.score.toLocaleString("en")} points` + (s.bonus ? `, ${s.bonus.toLocaleString("en")} of them for finishing` : "") + ".";
 
   const standings = $("standings");
@@ -544,37 +551,30 @@ async function submit(name) {
 }
 
 /* ---- replay links ----
-   /?watch=<log>&seed=<seed>&mode=<s|r|t|d>. The link is the whole game:
+   Short, /r/<code>, from share.js; or long, /?watch=<log>&seed=<seed>&
+   mode=<s|r|t|d>, when no short one could be made. The long link is the
+   whole game:
    the seed rebuilds the flags, and the log is every answer and how long it
    took. Nothing is stored anywhere, and a link opens offline once the site
    has been visited. */
 
-function replayLink(record) {
-  const params = new URLSearchParams({ watch: packOf(record), seed: record.seed.text, mode: MODE_LETTERS[record.mode] ?? "s" });
-  return `${location.origin}/?${params}`;
-}
+// A ranked game's id, so its short link can show the checked score.
+const rankedId = (record) => (record.ticket && !record.unranked && !record.shared ? record.ticket.gameId : null);
 
 async function onShare() {
   if (!shown) return;
-  const url = replayLink(shown);
-  const label = $("shareLabel");
-  if (navigator.share) {
-    try {
-      await navigator.share({ title: "Flags Match replay", text: `Watch this game of Flags Match, seed ${shown.seed.text}.`, url });
-      label.textContent = "Shared";
-      return;
-    } catch (err) {
-      // Dismissed: nothing to say. Refused or unsupported here: copy instead.
-      if (err?.name === "AbortError") return;
-    }
-  }
-  label.textContent = (await copyText(url)) ? "Link copied" : "Copy failed";
+  await shareReplay(
+    { game: "classic", seed: shown.seed.text, log: packOf(shown), mode: shown.mode, game_id: rankedId(shown) },
+    $("shareLabel"),
+    { text: `Watch this game of Flags Match, seed ${shown.seed.text}.` }
+  );
 }
 
 // A replay link's parameters as a record to watch, { damaged: true } for a
 // broken link, or null for an address that is not one.
 export function readReplayLink(params) {
-  if (!params.has("watch")) return null;
+  // The other games' long links are app.js's to open.
+  if (!params.has("watch") || (params.get("game") ?? "classic") !== "classic") return null;
   const seed = seedFromText(params.get("seed") ?? "");
   const game = seed && buildGame(seed);
   const entries = game && unpackLog(params.get("watch"), game);
@@ -583,14 +583,17 @@ export function readReplayLink(params) {
   return { seed, game, entries, mode, shared: true };
 }
 
-function clearReplayParams() {
+// Leaves a replay's address, long or short, for the plain page.
+export function clearReplayParams() {
   const params = new URLSearchParams(location.search);
-  for (const key of ["watch", "seed", "mode"]) params.delete(key);
+  for (const key of ["watch", "seed", "mode", "game"]) params.delete(key);
   const rest = params.toString();
-  history.replaceState(null, "", location.pathname + (rest ? `?${rest}` : "") + location.hash);
+  const path = location.pathname.startsWith("/r/") ? "/" : location.pathname;
+  history.replaceState(null, "", path + (rest ? `?${rest}` : "") + location.hash);
 }
 
-function watch(link) {
+// A shared Classic game: { seed, game, entries, mode, shared: true }.
+export function watch(link) {
   stopSolo();
   showResult(link);
 }
@@ -707,6 +710,12 @@ export function initGame({ replayLink: link } = {}) {
     setup.format = btn.dataset.format;
     syncSetup();
   });
+  $("gamePick").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-game]");
+    if (!btn) return;
+    setup.game = btn.dataset.game;
+    syncSetup();
+  });
   $("seedInput").addEventListener("input", onSeedInput);
   $("seedInput").addEventListener("keydown", (e) => {
     if (e.key === "Enter") startSolo();
@@ -758,7 +767,6 @@ export function initGame({ replayLink: link } = {}) {
   });
   $("againBtn").addEventListener("click", onAgain);
   $("newGameBtn").addEventListener("click", onNewGame);
-  $("resultBoardBtn").addEventListener("click", () => openLeaderboard());
   document.addEventListener("keydown", onKey);
   onSettingsChange(() => syncKeysNote());
 

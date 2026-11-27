@@ -1,6 +1,9 @@
 // POST /api/game/start
 //   alone or hosting: { client_key, mode, region, difficulty, count, seed?, players? }
 //   joining a host:   { client_key, room, seat }
+//   Flag Grid:        { client_key, mode: "grid", seed? }
+//   Flag Peek:        { client_key, mode: "peek", region, count, seed? }
+//   Pinpoint:         { client_key, mode: "pinpoint", region, count, seed? }
 //   -> { game_id, seed, server_seed, created_at }
 // The start ticket. A game can only go on the leaderboard if it began here,
 // which gives it a start time no browser can move. Games started offline
@@ -15,6 +18,9 @@ import { endpoint, HttpError, clientKey, gameId, limit } from "../_lib/http.js";
 import { rest, rpc } from "../_lib/supabase.js";
 import { newSeed, parseSeed } from "../../js/seed.js";
 import { MODES, MP_MODES, MAX_PLAYERS } from "../../js/rules.js";
+import { newGridSeed, parseGridSeed } from "../../js/grid.js";
+import { newPeekSeed, parsePeekSeed } from "../../js/peek.js";
+import { newPinSeed, parsePinSeed } from "../../js/pinpoint.js";
 
 // How long after the host's start a guest can still join its game.
 const JOIN_WINDOW_MS = 15 * 60 * 1000;
@@ -60,11 +66,82 @@ async function join(key, body) {
   return ticket(row, host.seed, host.server_seed);
 }
 
+// Flag Grid: always alone, always nine cells.
+async function startGrid(key, body) {
+  const serverSeed = body.seed == null;
+  const parsed = serverSeed ? { seed: newGridSeed() } : parseGridSeed(body.seed);
+  if (!parsed?.seed) throw new HttpError(400, "bad_seed");
+  const row = await insert({
+    client_key: key,
+    mode: "grid",
+    seed: parsed.seed.text,
+    region: "W",
+    difficulty: "G",
+    flag_count: 9,
+    server_seed: serverSeed,
+    players: 1,
+  });
+  return ticket(row, parsed.seed.text, serverSeed);
+}
+
+// Flag Peek: alone, on a region and a number of flags.
+async function startPeek(key, body) {
+  const serverSeed = body.seed == null;
+  let seed;
+  if (serverSeed) {
+    seed = newPeekSeed(body.region, body.count);
+    if (!seed) throw new HttpError(400, "bad_settings");
+  } else {
+    const parsed = parsePeekSeed(body.seed);
+    if (!parsed?.seed || parsed.bare) throw new HttpError(400, "bad_seed");
+    seed = parsed.seed;
+  }
+  const row = await insert({
+    client_key: key,
+    mode: "peek",
+    seed: seed.text,
+    region: seed.region,
+    difficulty: "P",
+    flag_count: seed.count,
+    server_seed: serverSeed,
+    players: 1,
+  });
+  return ticket(row, seed.text, serverSeed);
+}
+
+// Pinpoint: alone, on a region and a number of countries.
+async function startPin(key, body) {
+  const serverSeed = body.seed == null;
+  let seed;
+  if (serverSeed) {
+    seed = newPinSeed(body.region, body.count);
+    if (!seed) throw new HttpError(400, "bad_settings");
+  } else {
+    const parsed = parsePinSeed(body.seed);
+    if (!parsed?.seed || parsed.bare) throw new HttpError(400, "bad_seed");
+    seed = parsed.seed;
+  }
+  const row = await insert({
+    client_key: key,
+    mode: "pinpoint",
+    seed: seed.text,
+    region: seed.region,
+    difficulty: "M",
+    flag_count: seed.count,
+    server_seed: serverSeed,
+    players: 1,
+  });
+  return ticket(row, seed.text, serverSeed);
+}
+
 export default endpoint("POST", async ({ req, body }) => {
   const key = clientKey(body.client_key);
   await limit(req, "start", 600, 60);
 
   if (body.room != null) return join(key, body);
+  if (body.mode === "grid") return startGrid(key, body);
+  if (body.mode === "peek") return startPeek(key, body);
+  if (body.mode === "pinpoint") return startPin(key, body);
 
   const mode = body.mode;
   if (!MODES.includes(mode)) throw new HttpError(400, "bad_mode");

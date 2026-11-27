@@ -78,9 +78,6 @@
                 <h1 class="brand-name">Flags Match</h1>
             </div>
             <div class="topbar-actions">
-                <button id="boardBtn" class="icon-btn" type="button" aria-haspopup="dialog" aria-label="Leaderboard">
-                    <span data-icon="trophy"></span>
-                </button>
                 <button id="settingsBtn" class="icon-btn" type="button" aria-haspopup="dialog" aria-label="Settings">
                     <span data-icon="settings"></span>
                 </button>
@@ -94,6 +91,12 @@
             </div>
         </header>
 
+        <nav class="site-nav" aria-label="Pages">
+            <a href="/"><span data-icon="play"></span>Play</a>
+            <a href="/leaderboard"><span data-icon="trophy"></span>Leaderboard</a>
+            <a href="/learn"><span data-icon="book"></span>Learn</a>
+        </nav>
+
         <main class="card glass game" aria-labelledby="gameTitle">
             <h2 id="gameTitle" class="visually-hidden">Flags Match</h2>
 
@@ -101,6 +104,105 @@
             <section id="setup" class="panel setup" aria-labelledby="setupTitle">
                 <h3 id="setupTitle" class="panel-title">New game</h3>
 
+                <div class="field-group">
+                    <p class="field-label" id="gameLabel">Game</p>
+                    <div class="mode-toggle quarters" id="gamePick" role="radiogroup" aria-labelledby="gameLabel">
+                        <button class="mode-btn" type="button" role="radio" aria-checked="true" data-game="classic"><span data-icon="flag"></span>Classic</button>
+                        <button class="mode-btn" type="button" role="radio" aria-checked="false" data-game="grid"><span data-icon="grid"></span>Flag Grid</button>
+                        <button class="mode-btn" type="button" role="radio" aria-checked="false" data-game="peek"><span data-icon="eye"></span>Flag Peek</button>
+                        <button class="mode-btn" type="button" role="radio" aria-checked="false" data-game="pinpoint"><span data-icon="pin"></span>Pinpoint</button>
+                    </div>
+                </div>
+
+                <!-- Flag Grid's new-game screen. -->
+                <div id="gridSetup" class="grid-setup hidden">
+                    <p class="field-note">
+                        Nine cells, each with a row and a column to match. Find a flag that fits both;
+                        no flag fills two cells. Three wrong guesses and the grid is over. The fewer
+                        flags fit a cell, the more it is worth.
+                    </p>
+                    <div class="field-group">
+                        <label class="field-label" for="gridSeedInput">Seed</label>
+                        <div class="guess">
+                            <input id="gridSeedInput" class="field seed-field" type="text" placeholder="Random" maxlength="16"
+                                autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go">
+                            <button id="gridSeedClear" class="icon-btn" type="button" aria-label="Clear the seed">
+                                <span data-icon="close"></span>
+                            </button>
+                        </div>
+                        <p class="field-note" id="gridSeedNote"></p>
+                    </div>
+                    <button id="gridStartBtn" class="btn btn-primary pill start-btn" type="button">
+                        <span data-icon="play"></span>Play Flag Grid
+                    </button>
+                    <p class="field-note" id="gridStartNote" role="status" aria-live="polite"></p>
+                </div>
+
+                <!-- Flag Peek's new-game screen. -->
+                <div id="peekSetup" class="grid-setup hidden">
+                    <p class="field-note">
+                        Each flag shows itself a patch at a time, a new one every three seconds, scattered
+                        anywhere. Name it as soon as you can: the sooner, the more it is worth. Wrong guesses
+                        cost a little; a name that is no country costs nothing.
+                    </p>
+                    <div class="field-group">
+                        <p class="field-label" id="peekRegionLabel">Region</p>
+                        <div class="mode-toggle thirds" id="peekRegionPick" role="radiogroup" aria-labelledby="peekRegionLabel"></div>
+                    </div>
+                    <div class="field-group">
+                        <p class="field-label" id="peekCountLabel">Flags</p>
+                        <div class="count-pick peek-count" id="peekCountPick" role="radiogroup" aria-labelledby="peekCountLabel"></div>
+                    </div>
+                    <div class="field-group">
+                        <label class="field-label" for="peekSeedInput">Seed</label>
+                        <div class="guess">
+                            <input id="peekSeedInput" class="field seed-field" type="text" placeholder="Random" maxlength="20"
+                                autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go">
+                            <button id="peekSeedClear" class="icon-btn" type="button" aria-label="Clear the seed">
+                                <span data-icon="close"></span>
+                            </button>
+                        </div>
+                        <p class="field-note" id="peekSeedNote"></p>
+                    </div>
+                    <button id="peekStartBtn" class="btn btn-primary pill start-btn" type="button">
+                        <span data-icon="play"></span>Play Flag Peek
+                    </button>
+                    <p class="field-note" id="peekStartNote" role="status" aria-live="polite"></p>
+                </div>
+
+                <!-- Pinpoint's new-game screen. -->
+                <div id="pinSetup" class="grid-setup hidden">
+                    <p class="field-note">
+                        The map zooms in and points at a country. Name it, then find its flag among all of
+                        them, narrowing them down by what is on the flag. Wrong names cost a little; drag
+                        and zoom the map to look around.
+                    </p>
+                    <div class="field-group">
+                        <p class="field-label" id="pinRegionLabel">Region</p>
+                        <div class="mode-toggle thirds" id="pinRegionPick" role="radiogroup" aria-labelledby="pinRegionLabel"></div>
+                    </div>
+                    <div class="field-group">
+                        <p class="field-label" id="pinCountLabel">Countries</p>
+                        <div class="count-pick peek-count" id="pinCountPick" role="radiogroup" aria-labelledby="pinCountLabel"></div>
+                    </div>
+                    <div class="field-group">
+                        <label class="field-label" for="pinSeedInput">Seed</label>
+                        <div class="guess">
+                            <input id="pinSeedInput" class="field seed-field" type="text" placeholder="Random" maxlength="20"
+                                autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go">
+                            <button id="pinSeedClear" class="icon-btn" type="button" aria-label="Clear the seed">
+                                <span data-icon="close"></span>
+                            </button>
+                        </div>
+                        <p class="field-note" id="pinSeedNote"></p>
+                    </div>
+                    <button id="pinStartBtn" class="btn btn-primary pill start-btn" type="button">
+                        <span data-icon="play"></span>Play Pinpoint
+                    </button>
+                    <p class="field-note" id="pinStartNote" role="status" aria-live="polite"></p>
+                </div>
+
+                <div id="classicSetup" class="classic-setup">
                 <div class="field-group">
                     <p class="field-label" id="regionLabel">Region</p>
                     <div class="mode-toggle thirds" id="regionPick" role="radiogroup" aria-labelledby="regionLabel"></div>
@@ -158,6 +260,7 @@
                             <button id="joinBtn" class="btn btn-primary" type="submit"><span data-icon="link"></span>Join</button>
                         </div>
                     </form>
+                </div>
                 </div>
             </section>
 
@@ -275,7 +378,223 @@
                     <div class="round-actions">
                         <button id="againBtn" class="btn btn-primary pill" type="button"><span data-icon="refresh"></span><span id="againLabel">Play again</span></button>
                         <button id="newGameBtn" class="btn btn-quiet pill" type="button"><span data-icon="play"></span><span id="newGameLabel">New game</span></button>
-                        <button id="resultBoardBtn" class="btn btn-quiet pill" type="button"><span data-icon="trophy"></span>Leaderboard</button>
+                        <a id="resultBoardBtn" class="btn btn-quiet pill" href="/leaderboard"><span data-icon="trophy"></span>Leaderboard</a>
+                    </div>
+                </section>
+            </section>
+
+            <!-- Flag Grid, live and once it is over. -->
+            <section id="grid" class="panel grid-panel hidden" aria-labelledby="gridTitle">
+                <h3 id="gridTitle" class="visually-hidden">Flag Grid</h3>
+                <div class="game-meta">
+                    <span class="chip lives" id="gridLives" aria-live="polite"></span>
+                    <span class="chip" id="gridTime" role="timer"></span>
+                    <span class="chip" id="gridScore"></span>
+                    <button class="chip chip-btn" id="gridSeedChip" type="button" aria-label="Copy seed"></button>
+                </div>
+
+                <div class="fg-board" id="gridBoard" role="group" aria-label="The grid"></div>
+                <p id="gridFeedback" class="feedback" role="status" aria-live="polite"></p>
+                <div id="gridReplay" class="hidden"></div>
+
+                <div id="gridLive" class="game-actions">
+                    <button id="gridGiveUpBtn" class="btn btn-quiet pill" type="button"><span data-icon="flag"></span><span id="gridGiveUpLabel">Give up</span></button>
+                    <button id="gridQuitBtn" class="btn btn-quiet pill" type="button"><span data-icon="exit"></span><span id="gridQuitLabel">Quit</span></button>
+                </div>
+
+                <section id="gridResult" class="result hidden" aria-labelledby="gridResultTitle">
+                    <h3 id="gridResultTitle" class="result-title" tabindex="-1"></h3>
+                    <p id="gridResultReason" class="result-reason"></p>
+                    <p id="gridResultScore" class="result-score"></p>
+                    <p class="field-note">Tap any cell to see every flag that fits it.</p>
+                    <div class="seed-row">
+                        <span class="seed-text" id="gridResultSeed"></span>
+                        <button id="gridCopySeedBtn" class="btn btn-quiet pill" type="button"><span data-icon="copy"></span><span id="gridCopySeedLabel">Copy seed</span></button>
+                        <button id="gridWatchBtn" class="btn btn-quiet pill" type="button"><span data-icon="replay"></span>Watch replay</button>
+                        <button id="gridShareBtn" class="btn btn-primary pill" type="button"><span data-icon="share"></span><span id="gridShareLabel">Share replay</span></button>
+                    </div>
+
+                    <form id="gridSubmitForm" class="submit" autocomplete="off">
+                        <label for="gridNameInput" class="submit-label">Add this grid to the Flag Grid leaderboard</label>
+                        <div class="guess">
+                            <input id="gridNameInput" class="field" type="text" placeholder="Your name" maxlength="20"
+                                autocomplete="nickname" spellcheck="false" enterkeyhint="done">
+                            <button id="gridSubmitBtn" class="btn btn-primary" type="submit">Add</button>
+                        </div>
+                        <p id="gridSubmitMsg" class="submit-msg" role="status" aria-live="polite"></p>
+                        <p class="submit-note">Names are shared: anyone who picks the same one shares its entry.</p>
+                    </form>
+                    <p id="gridNotScored" class="not-scored hidden"></p>
+                    <div id="gridSubmitted" class="submitted hidden" role="status">
+                        <span class="ok-icon" data-icon="check"></span>
+                        <p id="gridSubmittedText"></p>
+                    </div>
+
+                    <div class="round-actions">
+                        <button id="gridAgainBtn" class="btn btn-primary pill" type="button"><span data-icon="refresh"></span><span id="gridAgainLabel">New grid</span></button>
+                        <button id="gridNewGameBtn" class="btn btn-quiet pill" type="button"><span data-icon="play"></span><span id="gridNewGameLabel">New game</span></button>
+                        <a class="btn btn-quiet pill" href="/leaderboard?game=grid"><span data-icon="trophy"></span>Leaderboard</a>
+                    </div>
+                </section>
+            </section>
+
+            <!-- Flag Peek, live and once it is over. -->
+            <section id="peek" class="panel peek-panel hidden" aria-labelledby="peekTitle">
+                <h3 id="peekTitle" class="visually-hidden">Flag Peek</h3>
+                <div class="game-meta">
+                    <span class="chip" id="peekTurn"></span>
+                    <span class="chip" id="peekTime" role="timer"></span>
+                    <span class="chip" id="peekScore"></span>
+                    <button class="chip chip-btn" id="peekSeedChip" type="button" aria-label="Copy seed"></button>
+                </div>
+                <div class="progress" aria-hidden="true"><span id="peekProgress"></span></div>
+
+                <div class="peek-stage" id="peekStage">
+                    <canvas id="peekCanvas" role="img" aria-label="Patches of the flag"></canvas>
+                    <ol class="peek-dots" id="peekDots" aria-hidden="true"></ol>
+                </div>
+                <p id="peekNote" class="peek-note" aria-live="polite"></p>
+
+                <form id="peekForm" class="guess typed peek-form" autocomplete="off">
+                    <label for="peekInput" class="visually-hidden">The country</label>
+                    <div class="suggest-wrap">
+                        <input id="peekInput" class="field" type="text" placeholder="Name the country" maxlength="32"
+                            autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="send"
+                            role="combobox" aria-expanded="false" aria-controls="peekSuggest" aria-autocomplete="list">
+                        <ul id="peekSuggest" class="suggest hidden" role="listbox" aria-label="Suggestions"></ul>
+                    </div>
+                    <button id="peekGuessBtn" class="btn btn-primary" type="submit"><span data-icon="send"></span>Guess</button>
+                </form>
+                <p id="peekFeedback" class="feedback" role="status" aria-live="polite"></p>
+                <div id="peekReplay" class="hidden"></div>
+
+                <div id="peekLive" class="game-actions">
+                    <button id="peekSkipBtn" class="btn btn-quiet pill" type="button"><span data-icon="skip"></span><span id="peekSkipLabel">Skip</span></button>
+                    <button id="peekQuitBtn" class="btn btn-quiet pill" type="button"><span data-icon="exit"></span><span id="peekQuitLabel">Quit</span></button>
+                </div>
+
+                <section id="peekResult" class="result hidden" aria-labelledby="peekResultTitle">
+                    <h3 id="peekResultTitle" class="result-title" tabindex="-1"></h3>
+                    <p id="peekResultReason" class="result-reason"></p>
+                    <p id="peekResultScore" class="result-score"></p>
+                    <ol id="peekSummary" class="peek-summary" aria-label="Every flag in the game"></ol>
+                    <div class="seed-row">
+                        <span class="seed-text" id="peekResultSeed"></span>
+                        <button id="peekCopySeedBtn" class="btn btn-quiet pill" type="button"><span data-icon="copy"></span><span id="peekCopySeedLabel">Copy seed</span></button>
+                        <button id="peekWatchBtn" class="btn btn-quiet pill" type="button"><span data-icon="replay"></span>Watch replay</button>
+                        <button id="peekShareBtn" class="btn btn-primary pill" type="button"><span data-icon="share"></span><span id="peekShareLabel">Share replay</span></button>
+                    </div>
+
+                    <form id="peekSubmitForm" class="submit" autocomplete="off">
+                        <label for="peekNameInput" class="submit-label">Add this game to the Flag Peek leaderboard</label>
+                        <div class="guess">
+                            <input id="peekNameInput" class="field" type="text" placeholder="Your name" maxlength="20"
+                                autocomplete="nickname" spellcheck="false" enterkeyhint="done">
+                            <button id="peekSubmitBtn" class="btn btn-primary" type="submit">Add</button>
+                        </div>
+                        <p id="peekSubmitMsg" class="submit-msg" role="status" aria-live="polite"></p>
+                        <p class="submit-note">Names are shared: anyone who picks the same one shares its entry.</p>
+                    </form>
+                    <p id="peekNotScored" class="not-scored hidden"></p>
+                    <div id="peekSubmitted" class="submitted hidden" role="status">
+                        <span class="ok-icon" data-icon="check"></span>
+                        <p id="peekSubmittedText"></p>
+                    </div>
+
+                    <div class="round-actions">
+                        <button id="peekAgainBtn" class="btn btn-primary pill" type="button"><span data-icon="refresh"></span><span id="peekAgainLabel">Play again</span></button>
+                        <button id="peekNewGameBtn" class="btn btn-quiet pill" type="button"><span data-icon="play"></span><span id="peekNewGameLabel">New game</span></button>
+                        <a class="btn btn-quiet pill" href="/leaderboard?game=peek"><span data-icon="trophy"></span>Leaderboard</a>
+                    </div>
+                </section>
+            </section>
+
+            <!-- Pinpoint, live and once it is over. -->
+            <section id="pin" class="panel pin-panel hidden" aria-labelledby="pinTitle">
+                <h3 id="pinTitle" class="visually-hidden">Pinpoint</h3>
+                <div class="game-meta">
+                    <span class="chip" id="pinTurn"></span>
+                    <span class="chip" id="pinTime" role="timer"></span>
+                    <span class="chip" id="pinScore"></span>
+                    <button class="chip chip-btn" id="pinSeedChip" type="button" aria-label="Copy seed"></button>
+                </div>
+                <div class="progress" aria-hidden="true"><span id="pinProgress"></span></div>
+
+                <div class="pin-map" id="pinMapWrap">
+                    <svg id="pinMap" role="img" aria-label="World map, pointing at a country" xmlns="http://www.w3.org/2000/svg"></svg>
+                    <div class="pin-zoom">
+                        <button class="icon-btn small" id="pinZoomIn" type="button" aria-label="Zoom in"><span data-icon="plus"></span></button>
+                        <button class="icon-btn small" id="pinZoomOut" type="button" aria-label="Zoom out"><span data-icon="minus"></span></button>
+                        <button class="icon-btn small" id="pinRecenter" type="button" aria-label="Back to the country"><span data-icon="pin"></span></button>
+                    </div>
+                </div>
+
+                <p id="pinFeedback" class="feedback pin-feedback" role="status" aria-live="polite"></p>
+
+                <!-- The name half. -->
+                <div id="pinNameStage" class="pin-stage">
+                    <p class="prompt">Which country is the map pointing at?</p>
+                    <form id="pinNameForm" class="guess typed peek-form" autocomplete="off">
+                        <label for="pinInput" class="visually-hidden">The country</label>
+                        <div class="suggest-wrap">
+                            <input id="pinInput" class="field" type="text" placeholder="Name the country" maxlength="32"
+                                autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="send"
+                                role="combobox" aria-expanded="false" aria-controls="pinSuggest" aria-autocomplete="list">
+                            <ul id="pinSuggest" class="suggest hidden" role="listbox" aria-label="Suggestions"></ul>
+                        </div>
+                        <button id="pinGuessBtn" class="btn btn-primary" type="submit"><span data-icon="send"></span>Guess</button>
+                    </form>
+                </div>
+
+                <!-- The flag half. -->
+                <div id="pinFlagStage" class="pin-stage hidden">
+                    <p class="prompt" id="pinFlagPrompt"></p>
+                    <div class="pin-filters" id="pinFilters"></div>
+                    <p class="field-note" id="pinFlagCount"></p>
+                    <div class="pin-flags" id="pinFlags" role="group" aria-label="Flags"></div>
+                </div>
+
+
+                <div id="pinReplay" class="hidden"></div>
+
+                <div id="pinLive" class="game-actions">
+                    <button id="pinGiveUpBtn" class="btn btn-quiet pill" type="button"><span data-icon="skip"></span><span id="pinGiveUpLabel">Give up the name</span></button>
+                    <button id="pinNextBtn" class="btn btn-primary pill hidden" type="button"><span data-icon="send"></span>Next</button>
+                    <button id="pinQuitBtn" class="btn btn-quiet pill" type="button"><span data-icon="exit"></span><span id="pinQuitLabel">Quit</span></button>
+                </div>
+
+                <section id="pinResult" class="result hidden" aria-labelledby="pinResultTitle">
+                    <h3 id="pinResultTitle" class="result-title" tabindex="-1"></h3>
+                    <p id="pinResultReason" class="result-reason"></p>
+                    <p id="pinResultScore" class="result-score"></p>
+                    <ol id="pinSummary" class="peek-summary" aria-label="Every country in the game"></ol>
+                    <div class="seed-row">
+                        <span class="seed-text" id="pinResultSeed"></span>
+                        <button id="pinCopySeedBtn" class="btn btn-quiet pill" type="button"><span data-icon="copy"></span><span id="pinCopySeedLabel">Copy seed</span></button>
+                        <button id="pinWatchBtn" class="btn btn-quiet pill" type="button"><span data-icon="replay"></span>Watch replay</button>
+                        <button id="pinShareBtn" class="btn btn-primary pill" type="button"><span data-icon="share"></span><span id="pinShareLabel">Share replay</span></button>
+                    </div>
+
+                    <form id="pinSubmitForm" class="submit" autocomplete="off">
+                        <label for="pinNameInput" class="submit-label">Add this game to the Pinpoint leaderboard</label>
+                        <div class="guess">
+                            <input id="pinNameInput" class="field" type="text" placeholder="Your name" maxlength="20"
+                                autocomplete="nickname" spellcheck="false" enterkeyhint="done">
+                            <button id="pinSubmitBtn" class="btn btn-primary" type="submit">Add</button>
+                        </div>
+                        <p id="pinSubmitMsg" class="submit-msg" role="status" aria-live="polite"></p>
+                        <p class="submit-note">Names are shared: anyone who picks the same one shares its entry.</p>
+                    </form>
+                    <p id="pinNotScored" class="not-scored hidden"></p>
+                    <div id="pinSubmitted" class="submitted hidden" role="status">
+                        <span class="ok-icon" data-icon="check"></span>
+                        <p id="pinSubmittedText"></p>
+                    </div>
+
+                    <div class="round-actions">
+                        <button id="pinAgainBtn" class="btn btn-primary pill" type="button"><span data-icon="refresh"></span><span id="pinAgainLabel">Play again</span></button>
+                        <button id="pinNewGameBtn" class="btn btn-quiet pill" type="button"><span data-icon="play"></span><span id="pinNewGameLabel">New game</span></button>
+                        <a class="btn btn-quiet pill" href="/leaderboard?game=pinpoint"><span data-icon="trophy"></span>Leaderboard</a>
                     </div>
                 </section>
             </section>
@@ -285,27 +604,45 @@
             <p>Made with <span class="footer-heart" data-icon="heartFilled" aria-label="love" role="img"></span> by Augy</p>
             <p class="credits">
                 Country data from <a href="https://github.com/mledoze/countries" target="_blank" rel="noopener noreferrer">mledoze/countries</a>
-                (ODbL), flags from <a href="https://flagcdn.com" target="_blank" rel="noopener noreferrer">Flagpedia</a>.
+                (ODbL), flags from <a href="https://flagcdn.com" target="_blank" rel="noopener noreferrer">Flagpedia</a>,
+                map from <a href="https://www.naturalearthdata.com" target="_blank" rel="noopener noreferrer">Natural Earth</a>.
             </p>
         </footer>
     </div>
 
-    <!-- Leaderboard modal -->
-    <div class="modal-backdrop hidden" id="boardModal">
-        <div class="modal glass" role="dialog" aria-modal="true" aria-labelledby="boardModalTitle">
+    <!-- Flag Grid: naming a cell's flag -->
+    <div class="modal-backdrop hidden" id="pickModal">
+        <div class="modal glass pick-modal" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
             <div class="modal-head">
-                <h2 id="boardModalTitle">Leaderboard</h2>
-                <button class="icon-btn small" type="button" data-close-modal="boardModal" aria-label="Close">
+                <h2 id="pickTitle"></h2>
+                <button class="icon-btn small" type="button" data-close-modal="pickModal" aria-label="Close">
                     <span data-icon="close"></span>
                 </button>
             </div>
-            <div class="mode-toggle" id="boardTabs" role="tablist" aria-label="Board">
-                <button class="mode-btn" type="button" role="tab" data-board="best" aria-selected="true" aria-controls="boardBody">Best score</button>
-                <button class="mode-btn" type="button" role="tab" data-board="total" aria-selected="false" aria-controls="boardBody">Total points</button>
+            <form id="pickForm" autocomplete="off">
+                <label for="pickInput" class="visually-hidden">Country</label>
+                <input id="pickInput" class="field" type="text" placeholder="Search a country" maxlength="32"
+                    autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="send"
+                    role="combobox" aria-expanded="true" aria-controls="pickList" aria-autocomplete="list">
+            </form>
+            <label class="check-row"><input type="checkbox" id="pickShowFlags"> Show flags in the list</label>
+            <p id="pickMsg" class="pick-msg" role="status" aria-live="polite"></p>
+            <ul id="pickList" class="pick-list" role="listbox" aria-label="Countries"></ul>
+        </div>
+    </div>
+
+    <!-- Flag Grid: every flag that fits a cell, once the grid is over -->
+    <div class="modal-backdrop hidden" id="answersModal">
+        <div class="modal glass" role="dialog" aria-modal="true" aria-labelledby="answersTitle">
+            <div class="modal-head">
+                <h2 id="answersTitle"></h2>
+                <button class="icon-btn small" type="button" data-close-modal="answersModal" aria-label="Close">
+                    <span data-icon="close"></span>
+                </button>
             </div>
-            <div id="boardBody" class="board-body" role="tabpanel"></div>
-            <p id="boardNote" class="mode-note"></p>
-            <p class="mode-note">Games on a seed the server picked count, alone or with others. Anyone who picks the same name shares its entry.</p>
+            <p id="answersNote" class="mode-note"></p>
+            <ul id="answersList" class="pick-list answers-list"></ul>
+            <a class="btn btn-quiet pill" href="/learn"><span data-icon="book"></span>Learn every flag</a>
         </div>
     </div>
 
