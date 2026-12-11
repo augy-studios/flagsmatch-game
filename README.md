@@ -30,11 +30,12 @@ README.md
 migrations/      SQL to run in the Supabase SQL editor, in number order
 scripts/         pre-deploy checks, tests, and the data vendoring script
 main-site/       the site Vercel deploys, including api/
+docs/            the specs this is built to
 ```
 
-The `uwuapps-*.md`, `update-bar-spec.md` and `STUN-p2p-spec.md` files at the
-root are the specs this is built to. `main-site/README.md` covers the app
-itself.
+The files in `docs/` (`uwuapps-*.md`, `update-bar-spec.md`,
+`STUN-p2p-spec.md` and `CFTURN-p2p-spec.md`) are the specs this is built to.
+`main-site/README.md` covers the app itself.
 
 ## First setup
 
@@ -42,12 +43,37 @@ itself.
    editor of the shared uwuapps project. Each is safe to run again. **Never
    edit one that has been run**; a change is a new numbered file.
 2. On the Vercel project (root directory `main-site`), set the variables in
-   `main-site/.env.example`: `SUPABASE_URL` and `SUPABASE_SERVICE_KEY`.
-3. Add the domain `flagsmatch.uwuapps.org` to the Vercel project.
-4. Deploy.
+   `main-site/.env.example`: `SUPABASE_URL` and `SUPABASE_SERVICE_KEY`, and
+   for the relay `CF_TURN_KEY_ID` and `CF_TURN_API_TOKEN` (best as team-level
+   shared variables linked to the project). The TURN key is created in the
+   Cloudflare dashboard under **Realtime > TURN Server**.
+3. Add the rate limit that guards the relay's cost. In the Vercel project,
+   **Firewall > Configure > New rule**: if Request Path equals `/api/turn`,
+   then Rate Limit, keyed by IP, **30 requests per 60 seconds**, action Deny
+   (429).
+4. Add the domain `flagsmatch.uwuapps.org` to the Vercel project.
+5. Deploy.
 
-Without the variables the site still works in full; the API answers
-`not_configured` and every game says it is not scored.
+Without the Supabase variables the site still works in full; the API answers
+`not_configured` and every game says it is not scored. Without the TURN
+variables `/api/turn` answers 503 and games with others are STUN only, as
+before.
+
+### The relay: cost and the emergency stop
+
+Per `docs/CFTURN-p2p-spec.md`. Only a guest whose direct route failed uses the
+Cloudflare relay. Cloudflare bills data it sends to clients: the first
+1,000 GB a month is free, then $0.05 per GB, roughly 80 MB per relayed
+guest-hour here. Watch it in the Realtime section of the Cloudflare
+dashboard. When usage looks wrong, fastest first:
+
+1. **Delete or regenerate the TURN key** under **Realtime > TURN Server**.
+   Immediate; games fall back to STUN only. To turn the relay back on, create
+   a new key, update `CF_TURN_KEY_ID` and `CF_TURN_API_TOKEN`, and redeploy.
+2. **Set `TURN_DISABLED`** (any value) in Vercel and redeploy. Keeps the key.
+   Remove it and redeploy to turn the relay back on.
+
+Credentials already handed out last four hours unless the key is deleted.
 
 ## Before every deploy
 

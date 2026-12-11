@@ -13,10 +13,10 @@ functions.
 | `sw.js` | Service worker: the offline shell, every flag, and the update bar's waiting worker. |
 | `manifest.json` | PWA manifest. |
 | `flags/` | Every flag as SVG, from flagcdn.com, by `scripts/vendor-flags.mjs`. |
-| `css/theme.css` | The uwuapps theme, verbatim from `uwuapps-theme.md`, time-based mode included. |
+| `css/theme.css` | The uwuapps theme, verbatim from `docs/uwuapps-theme.md`, time-based mode included. |
 | `css/style.css` | Layout, the flag, the answers, the replay. |
 | `js/` | ES modules, below. |
-| `api/` | The leaderboard API, below. |
+| `api/` | The leaderboard API and the relay credentials, below. |
 | `images/` | Manifest screenshots, at the sizes `manifest.json` gives. |
 
 ## js
@@ -43,7 +43,7 @@ the browser and the server always agree on a game.
 | `view.js` | The question on screen: flag or pie, names or typing box, and how an answer went. |
 | `game.js` | The new-game screen, playing alone, the result, submitting, seeds and replay links. |
 | `replay.js` | The instant replay. |
-| `net.js` | Pairing over PeerJS, STUN only, from `STUN-p2p-spec.md`, as in uwuChess. |
+| `net.js` | Pairing over PeerJS, STUN first with a Cloudflare TURN fallback for guests, from `docs/STUN-p2p-spec.md` and `docs/CFTURN-p2p-spec.md`. |
 | `multiplayer.js` | Games with others on top of `net.js`: hosting, joining, the three ways to play. |
 | `qr.js` | QR encoder for the join link, from uwuPromptr, so it works offline. |
 | `grid-game.js` | Flag Grid on screen: the board, the country picker, the end of a grid and its submitting. |
@@ -133,8 +133,17 @@ be edited; Play this seed plays it, unscored.
 
 ## Playing with others
 
-Per `STUN-p2p-spec.md`: STUN only, no TURN relay, so **every device has to
-be on the same network**, the same wifi or one device's hotspot. One device
+Per `docs/STUN-p2p-spec.md` and `docs/CFTURN-p2p-spec.md`. A guest tries the
+direct route first, which works on the same wifi or one device's hotspot. If
+that cannot open in 15 seconds, it fetches short-lived credentials from
+`/api/turn` and tries once more, for up to 20 seconds, through a Cloudflare
+TURN relay, which usually works across different networks; the screen says
+"Trying another route" meanwhile, and "via relay" once connected that way. A
+code that needed the relay goes straight to it on a reconnect in the same
+tab. If the relay is switched off or unavailable, pairing is STUN only, and
+the same wifi or a hotspot is the fix. Relayed traffic is still encrypted end
+to end; Cloudflare sees both devices' IP addresses and how much passes,
+never the content. One device
 hosts with a six character code, a link or a QR code; the others join. PeerJS
 loads from cdnjs only when somebody hosts or joins, and is never cached. The
 host holds the game and sends it in full 20 times a second; guests send
@@ -318,6 +327,7 @@ changes.
 | `POST /api/game/start` (Flag Peek) | `client_key, mode: "peek", region, count, seed?` | the same |
 | `POST /api/game/start` (Pinpoint) | `client_key, mode: "pinpoint", region, count, seed?` | the same |
 | `POST /api/replay/share` | `game, seed, log, mode?, game_id?` | `code`, for `/r/<code>`, and `verified` |
+| `POST /api/turn` | `{}`, same site only | `iceServers, ttl`: Cloudflare TURN credentials for four hours; `403` from another site, `503` when off or unset, `502` when Cloudflare fails |
 | `GET /api/replay` | `?code=K7QM2X` | `game, seed, log, mode, verified` (`score, correct, name` or null) |
 | `GET /api/leaderboard` | `?board=best`, `total`, `grid_best`, `grid_total`, `peek_best`, `peek_total`, `pinpoint_best` or `pinpoint_total` | `board, entries`, cached 30 s |
 
@@ -336,3 +346,7 @@ deployments, since anything in this directory would otherwise be served.
 | --- | --- |
 | `SUPABASE_URL` | The shared uwuapps project. |
 | `SUPABASE_SERVICE_KEY` | Service role key. Server side only, never sent to a browser. |
+| `CF_TURN_KEY_ID` | Cloudflare TURN key ID. Without it `/api/turn` answers 503 and pairing is STUN only. |
+| `CF_TURN_API_TOKEN` | That key's API token. Server side only, never sent to a browser. |
+| `TURN_DISABLED` | Optional off switch: any value makes `/api/turn` answer 503. Applies after a redeploy. |
+| `TURN_ALLOWED_ORIGINS` | Optional extra origins, comma separated, exact, for another project sharing this endpoint. |

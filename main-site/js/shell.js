@@ -5,7 +5,7 @@ import { COLOR_THEMES, applyColorTheme, applyMode, getStoredColorTheme, getStore
 import { hydrateIcons, openModal, closeModal, closeTopModal } from "./ui.js";
 import { initUpdateBar } from "./update-bar.js";
 
-/* Theme modal, per uwuapps-theme.md section 6. */
+/* Theme modal, per docs/uwuapps-theme.md section 6. */
 
 function buildThemeModal() {
   const grid = document.getElementById("swatchGrid");

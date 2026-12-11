@@ -8,12 +8,13 @@
 // What happens to each request:
 //
 //   navigation              the shell this worker owns, network if absent
-//   /api/                   not intercepted: the leaderboard needs the network
+//   /api/                   not intercepted: the leaderboard needs the network,
+//                           and /api/turn's relay credentials are never cached
 //   /flags/                 cache first, from a cache that outlives versions
 //   same origin assets      cache first
 //   Google Fonts            cache first, in a cache that outlives versions
 //   other cross origin      not intercepted (analytics, ads, and PeerJS and
-//                           its broker, which STUN-p2p-spec.md says to leave
+//                           its broker, which docs/STUN-p2p-spec.md says to leave
 //                           to the network)
 //   anything but GET        not intercepted
 //
@@ -40,7 +41,7 @@
 //    in their own cache, kept across versions, and an install only fetches
 //    the ones it does not already have.
 
-const VERSION = "flagsmatch-v14";
+const VERSION = "flagsmatch-v15";
 const FLAGS_VERSION = "flagsmatch-flags-v1";
 
 const SHELL = `flagsmatch-shell-${VERSION}`;
