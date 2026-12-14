@@ -41,7 +41,7 @@
 //    in their own cache, kept across versions, and an install only fetches
 //    the ones it does not already have.
 
-const VERSION = "flagsmatch-v15";
+const VERSION = "flagsmatch-v16";
 const FLAGS_VERSION = "flagsmatch-flags-v1";
 
 const SHELL = `flagsmatch-shell-${VERSION}`;
@@ -79,6 +79,7 @@ const PRECACHE = [
   "/js/learn.js",
   "/js/log.js",
   "/js/mapdata.js",
+  "/js/matchmaking.js",
   "/js/multiplayer.js",
   "/js/net.js",
   "/js/peek.js",

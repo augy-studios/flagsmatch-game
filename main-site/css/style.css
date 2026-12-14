@@ -201,6 +201,10 @@ body {
 .card .field-note.error { color: var(--error); }
 .field-note:empty { display: none; }
 .mode-toggle.thirds { grid-template-columns: repeat(3, 1fr); }
+.mode-toggle.sevens { grid-template-columns: repeat(7, 1fr); }
+.match-find { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.match-find > .btn { align-self: center; }
+.match-badge { font-size: 0.85rem; color: var(--brand-ink); }
 .mode-btn[aria-checked="true"] {
   background: var(--brand-fill);
   color: var(--on-brand);

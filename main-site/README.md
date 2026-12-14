@@ -164,6 +164,17 @@ The host picks the settings. Each player's own answers are their own game:
 their replay, their link, and their own leaderboard entry under their own
 name, scored the same way as alone (in Take turns, from their own flags).
 
+## Online matches
+
+"Find a match" pairs a player with strangers who are searching too, then plays over the usual peer-to-peer pairing (STUN, then the Cloudflare relay).
+
+- The searcher picks the match size (2 to 8; Head to head is always 2). Only players who picked the same size are matched.
+- `POST /api/match` (`api/match.js`, client `js/matchmaking.js`) polls a queue shared by every uwugames app, `uwugames_matchmaking`. Players are matched by skill first: a window of 0.1 around each player's percentile that widens until, after 30 seconds, anyone matches.
+- Skill comes from `api/_lib/skill.js`, computed on the server from this browser's own ranked games: its best classic score (Race, Take turns, Head to head, Solo) against every name's best, joined through the start tickets' `client_key`. No ranked games means unrated, treated as 0.5. If the function is not applied, everyone is unrated and matching still works.
+- The longest-waiting player hosts and their options apply. The host starts once everyone is in, or after 30 seconds with at least two players. Guests retry a host that is not registered yet for about 20 seconds. Games are ranked as usual.
+- Migrations: `migrations/008_uwugames_matchmaking.sql` (shared, same in every repo) and `migrations/009_flagsmatch_match_skill.sql` (`flagsmatch_match_skill`). Apply both in the Supabase SQL editor.
+- Manual step: add a Vercel Firewall rule for `/api/match`, keyed by IP, 120 requests per 60 seconds, action Deny.
+
 ## Flag Grid
 
 A 3 x 3 grid with a category on each row and column: a region, a colour or
