@@ -85,6 +85,7 @@ Credentials already handed out last four hours unless the key is deleted.
 - The longest-waiting player hosts and their options apply. The host starts once everyone is in, or after 30 seconds with at least two players. Guests retry a host that is not registered yet for about 20 seconds. Games are ranked as usual.
 - Migrations: `migrations/008_uwugames_matchmaking.sql` (shared, same in every repo) and `migrations/009_flagsmatch_match_skill.sql` (`flagsmatch_match_skill`). Apply both in the Supabase SQL editor.
 - Manual step: add a Vercel Firewall rule for `/api/match`, keyed by IP, 120 requests per 60 seconds, action Deny.
+- A reload during a match reopens it as an ordinary party (`js/resume.js`, kept in the tab's sessionStorage for 15 minutes until the player leaves): the host hosts the same code again with the same options and starts by hand, with no search and no auto start; a guest rejoins the same code (retrying for about 20 seconds while the host may be reloading too) and gets its seat and its start ticket back. A reload in the middle of a game lands in the lobby.
 
 ## Live chat
 
