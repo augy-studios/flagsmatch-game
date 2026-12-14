@@ -5,7 +5,8 @@
 // Run: node scripts/test-chat.mjs
 
 import { cleanChat, makeRateLimit, CHAT_MAX, chatEnabled } from "../main-site/js/chat-core.js";
-import { makeChatRelay, makeBanList } from "../main-site/js/chat-relay.js";
+import { makeChatRelay, makeBanList, parseBannedPids, BANNED_PIDS_CAP } from "../main-site/js/chat-relay.js";
+import { validPlayerId } from "../main-site/js/player-id.js";
 
 let failed = 0;
 function check(what, ok, detail = "") {
@@ -54,6 +55,63 @@ bans.ban("peerA", "idA");
 check("banned peer", bans.has("peerA", undefined));
 check("banned id on a new peer", bans.has("peerB", "idA"));
 check("others unaffected", !bans.has("peerB", "idB"));
+
+// hidden player id (js/player-id.js)
+let loads = 0;
+async function freshPlayerId(store) {
+  globalThis.localStorage = {
+    getItem: (k) => (k in store ? store[k] : null),
+    setItem: (k, v) => {
+      store[k] = String(v);
+    },
+  };
+  return import(`../main-site/js/player-id.js?load=${loads++}`);
+}
+const PID = "11111111-2222-4333-8444-555555555555";
+const PID2 = "99999999-2222-4333-8444-555555555555";
+{
+  const store = {};
+  const a = await freshPlayerId(store);
+  const first = a.getPlayerId();
+  check("player id is valid", a.validPlayerId(first) === first);
+  check("player id stable across calls", a.getPlayerId() === first);
+  check("player id stored under its own key only", store["uwugames.playerId"] === first && Object.keys(store).length === 1);
+  check("player id stable across reloads", (await freshPlayerId(store)).getPlayerId() === first);
+  const junk = { "uwugames.playerId": "no spaces allowed!" };
+  const fresh = (await freshPlayerId(junk)).getPlayerId();
+  check("junk stored id replaced", fresh !== "no spaces allowed!" && junk["uwugames.playerId"] === fresh && validPlayerId(fresh) === fresh);
+}
+check("valid id accepted", validPlayerId(PID) === PID);
+check("non-strings rejected", [null, undefined, 5, {}, [], true].every((v) => validPlayerId(v) === null));
+check("too short rejected", validPlayerId("abc1234") === null);
+check("too long rejected", validPlayerId("a".repeat(65)) === null && validPlayerId("a".repeat(64)) === "a".repeat(64));
+check("bad chars rejected", ["abcdefg ", "ab cd1234", "abcd1234!", "abcd_1234", "abcd1234\n"].every((v) => validPlayerId(v) === null));
+
+// a banned pid is refused on a new peer id and a new tab id; bans survive a host reload
+{
+  const a = makeBanList();
+  a.ban("peerA", "tabA", PID);
+  check("same pid, new peer and tab refused", a.has("peerB", "tabB", PID));
+  check("other pid allowed", !a.has("peerB", "tabB", PID2));
+  check("junk pid does not match", !a.has("peerB", "tabB", "x") && !a.has("peerB", "tabB", undefined));
+  a.ban("peerC", "tabC", "not valid!");
+  check("invalid pid never stored", a.pids.size === 1);
+  const saved = a.savePids();
+  check("saved list is a JSON array", JSON.stringify(JSON.parse(saved)) === JSON.stringify([PID]));
+  const b = makeBanList(); // the reload: same code, new list
+  check("a fresh list knows nothing", !b.has("p", "t", PID));
+  b.restorePids(saved);
+  check("ban survives a reload", b.has("p2", "t2", PID));
+  b.restorePids("not json");
+  b.restorePids('{"a":1}');
+  b.restorePids('["bad id", 5, "' + PID2 + '"]');
+  check("damaged saves ignored, good ids kept", b.pids.size === 2 && b.has("x", "y", PID2));
+  check("parseBannedPids tolerates null", parseBannedPids(null).length === 0);
+  const big = makeBanList();
+  const idFor = (i) => "abcdefgh-" + String(i).padStart(4, "0");
+  for (let i = 0; i < BANNED_PIDS_CAP + 5; i++) big.ban("p" + i, "t" + i, idFor(i));
+  check("pid bans capped", big.pids.size === BANNED_PIDS_CAP && big.has("q", "r", idFor(BANNED_PIDS_CAP + 4)) && !big.has("q", "r", idFor(0)));
+}
 
 if (failed) {
   console.error(`${failed} check(s) failed`);

@@ -5,6 +5,22 @@
 // Nothing here is stored anywhere; a relay lives as long as the game does.
 
 import { cleanChat, makeRateLimit } from "./chat-core.js";
+import { validPlayerId } from "./player-id.js";
+
+// Hidden player ids kept for a reload of the host, at most this many.
+export const BANNED_PIDS_CAP = 50;
+
+// The saved list (a JSON array in sessionStorage) as a clean array of ids.
+export function parseBannedPids(raw) {
+  let list;
+  try {
+    list = JSON.parse(raw ?? "[]");
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(list)) return [];
+  return list.map(validPlayerId).filter(Boolean).slice(-BANNED_PIDS_CAP);
+}
 
 export function makeChatRelay() {
   const limit = makeRateLimit();
@@ -30,14 +46,28 @@ export function makeChatRelay() {
 export function makeBanList() {
   const peers = new Set();
   const ids = new Set();
+  // Hidden per-browser ids (js/player-id.js): unlike a connection id or the
+  // tab's id they survive a reload and a new tab. Never shown or relayed.
+  const pids = new Set();
   return {
-    ban(peerId, playerId) {
+    ban(peerId, playerId, pid) {
       if (peerId) peers.add(peerId);
       if (playerId) ids.add(playerId);
+      const clean = validPlayerId(pid);
+      if (!clean) return;
+      pids.delete(clean);
+      pids.add(clean);
+      while (pids.size > BANNED_PIDS_CAP) pids.delete(pids.values().next().value);
     },
-    has(peerId, playerId) {
-      return peers.has(peerId) || (playerId !== undefined && ids.has(playerId));
+    has(peerId, playerId, pid) {
+      return peers.has(peerId) || (playerId !== undefined && ids.has(playerId)) || pids.has(validPlayerId(pid));
     },
+    pids,
+    // Restore saved ids (a host reload that reopens the same code).
+    restorePids(raw) {
+      for (const pid of parseBannedPids(raw)) pids.add(pid);
+    },
+    savePids: () => JSON.stringify([...pids]),
     peerBanned(peerId) {
       return peers.has(peerId);
     },

@@ -18,7 +18,8 @@
 //
 // Messages, beyond the spec's hello, state, bye and full:
 //
-//   { type: "hello", v, id, name }               guest to host; id is per tab
+//   { type: "hello", v, id, name, pid }          guest to host; id is per tab, pid
+//                                                is the hidden id kicks hold on
 //   { type: "answer", round, turn, pick, ms, misses, hints }
 //                                                guest to host; misses and
 //                                                hints are Expert's help,
@@ -55,12 +56,16 @@ import { entry, packLog, unpackLog, cleanTyped, isAnswer, LOG_MAX_CHARS, NONE, S
 import { scoreLog } from "./score.js";
 import { cleanChat, chatEnabled } from "./chat-core.js";
 import { makeChatRelay, makeBanList } from "./chat-relay.js";
+import { getPlayerId, validPlayerId } from "./player-id.js";
 import { chatUi } from "./chat.js";
 import { MATCH_KEY, matchRecord, parseMatch } from "./resume.js";
 
 const HOST_CODE_KEY = "flagsmatch.hostCode";
 const LAST_CODE_KEY = "flagsmatch.lastCode";
 const PLAYER_ID_KEY = "flagsmatch.playerId";
+// sessionStorage: hidden ids of removed players, so a host reload that reopens
+// the same match code keeps them out. Cleared by a new game or on leaving.
+const BANNED_PIDS_KEY = "flagsmatch.bannedPids";
 // The code that last needed the relay, for this tab. A reconnect to it goes
 // straight to the relay instead of failing the direct path for 15 seconds.
 const RELAY_KEY = "flagsmatch.relayCode";
@@ -164,9 +169,30 @@ let room = null;
 let chatRelay = null;
 let bans = null;
 
-function newRoom(plan, format) {
+function readBannedPids() {
+  try {
+    return sessionStorage.getItem(BANNED_PIDS_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeBannedPids() {
+  try {
+    if (bans && bans.pids.size) sessionStorage.setItem(BANNED_PIDS_KEY, bans.savePids());
+    else sessionStorage.removeItem(BANNED_PIDS_KEY);
+  } catch {
+    // Not remembered: a host reload starts with nobody removed.
+  }
+}
+
+// `keepBans` is only for a reload reopening the same code.
+function newRoom(plan, format, { keepBans = false } = {}) {
   chatRelay = makeChatRelay();
+  const saved = keepBans ? readBannedPids() : null;
   bans = makeBanList();
+  if (saved) bans.restorePids(saved);
+  writeBannedPids();
   return {
     format,
     plan, // { region, difficulty, count, seed: text or null }
@@ -271,6 +297,12 @@ function reopenHost() {
 
 function stopHosting() {
   endMatchResume();
+  bans = null;
+  try {
+    sessionStorage.removeItem(BANNED_PIDS_KEY);
+  } catch {
+    // Nothing to forget.
+  }
   chatUi.reset();
   host?.close();
   host = null;
@@ -313,7 +345,8 @@ function onHostMessage(message, from) {
         return;
       }
       if (typeof message.id !== "string" || !/^[A-Za-z0-9_-]{16}$/.test(message.id) || message.id === room.players[0].id) return;
-      if (bans?.has(from, message.id)) {
+      const pid = validPlayerId(message.pid);
+      if (bans?.has(from, message.id, pid)) {
         refuse(from, "kicked");
         return;
       }
@@ -321,6 +354,7 @@ function onHostMessage(message, from) {
       if (known) {
         // Back after a reload or a dropped link: the same seat.
         const old = known.link && known.link !== from ? host.links.get(known.link) : null;
+        known.pid ??= pid;
         known.link = from;
         known.connected = true;
         known.lastHeard = Date.now();
@@ -333,7 +367,7 @@ function onHostMessage(message, from) {
         refuse(from, "full");
         return;
       } else {
-        room.players.push({ id: message.id, cid: makeCid(), name: cleanName(message.name), link: from, connected: true, lastHeard: Date.now(), entries: [], score: 0, correct: 0 });
+        room.players.push({ id: message.id, pid, cid: makeCid(), name: cleanName(message.name), link: from, connected: true, lastHeard: Date.now(), entries: [], score: 0, correct: 0 });
       }
       if (room.phase === "lobby") setNetStatus(lobbyStatus());
       if (!known) sayAll(`${room.players[room.players.length - 1].name} joined`);
@@ -401,7 +435,8 @@ function sayAll(text) {
 function kickPlayer(target) {
   if (role !== "host" || !room || !host || target === room.players[0] || !room.players.includes(target)) return;
   const peer = target.link;
-  bans.ban(peer, target.id);
+  bans.ban(peer, target.id, target.pid);
+  writeBannedPids();
   if (peer) {
     host.send({ type: "kicked" }, peer);
     const link = host.links.get(peer);
@@ -758,7 +793,7 @@ async function attempt(nextMode) {
   guest = mine;
   mine.addEventListener("status", ({ detail }) => {
     if (guest !== mine) return;
-    if (detail.status === "connected") mine.send({ type: "hello", v: PROTOCOL_VERSION, id: playerId(), name: myName() });
+    if (detail.status === "connected") mine.send({ type: "hello", v: PROTOCOL_VERSION, id: playerId(), name: myName(), pid: getPlayerId() });
     onAttemptStatus(mine, detail);
   });
   mine.addEventListener("message", ({ detail }) => {
@@ -1318,7 +1353,7 @@ function resumeMatch() {
     fixedSince = Date.now();
     resumeNote = `Reopened your online match: players can rejoin with code ${rec.code}.`;
     role = "host";
-    room = newRoom(rec.plan, rec.format);
+    room = newRoom(rec.plan, rec.format, { keepBans: true });
     openHost();
   } else {
     // Retried every 2 s for 20 s while the host may be reloading too.

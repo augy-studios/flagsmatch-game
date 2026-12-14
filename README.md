@@ -94,7 +94,7 @@ Every game with others (a hosted or joined party, and online matches) has chat i
 - Peer to peer only: messages travel over the game's own connection, relayed by the host. They are never sent to or stored on a server, and are gone when the game ends.
 - Free text up to 140 characters, run through the GFTV word filter (the same lists as links.gftv.asia), plus one-tap quick reactions. Links are replaced with "[link]".
 - The host is the only one that cleans, rate limits (3 messages per 5 seconds per player) and relays, using its own record of each player's name. A guest that sends too fast sees "Slow down a little."
-- Mute a player (on this device, for the session), turn chat off in Settings or from the panel ("Turn chat off", saved on this device and shared by the uwugames games; the host still relays for others), and the host can remove a player with the Remove button in the player list. A removed player cannot rejoin that session, even after a reload.
+- Mute a player (on this device, for the session), turn chat off in Settings or from the panel ("Turn chat off", saved on this device and shared by the uwugames games; the host still relays for others), and the host can remove a player with the Remove button in the player list. A removed player cannot rejoin that session, even after a reload. Removals also use a hidden random per-browser id, so a reload or a new tab doesn't get round them; the id isn't the leaderboard key and never leaves the game connection.
 - `js/chat-core.js` is the same file in every uwugames game; `js/chat-relay.js` is the host's relay and ban list; `js/chat.js` is the panel. `node scripts/test-chat.mjs` tests the filter, rate limit, relay and ban list.
 
 ## Before every deploy
