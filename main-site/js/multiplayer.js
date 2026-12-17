@@ -1404,6 +1404,18 @@ function rememberMatch(record) {
   }
 }
 
+// A reload hosts this code again, like a reopened online match. Matches keep their players.
+function keepPartyForReload() {
+  let old = null;
+  try {
+    old = parseMatch(sessionStorage.getItem(MATCH_KEY));
+  } catch {
+    // Storage refused: defaults below.
+  }
+  const info = { role: "host", code, size: old?.size ?? 2, players: old?.players ?? [], settings: old?.settings ?? {}, at: Date.now() };
+  rememberMatch(matchRecord(info, { plan: room.plan, format: room.format }));
+}
+
 function forgetMatch() {
   try {
     sessionStorage.removeItem(MATCH_KEY);
@@ -1436,7 +1448,7 @@ function resumeMatch() {
     // An ordinary party now: no auto start, no search, the same code.
     fixedCode = rec.code;
     fixedSince = Date.now();
-    resumeNote = `Reopened your online match: players can rejoin with code ${rec.code}.`;
+    resumeNote = `Reopened your game. Players can rejoin with code ${rec.code}.`;
     role = "host";
     room = newRoom(rec.plan, rec.format, { keepBans: true });
     openHost();
@@ -1741,7 +1753,10 @@ export function initMultiplayer({ joinCode } = {}) {
   });
   // The host's page is going away: tell guests so they wait for it.
   window.addEventListener("pagehide", (e) => {
-    if (role === "host" && host && !e.persisted && host.links.size) host.farewell("host-reload");
+    if (role !== "host" || !host || !room || e.persisted) return;
+    // Keep the code for the reload when a guest is here or a game is on.
+    if (host.links.size || room.phase !== "lobby") keepPartyForReload();
+    if (host.links.size) host.farewell("host-reload");
   });
   $("netCancelBtn").addEventListener("click", leave);
 

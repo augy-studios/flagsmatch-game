@@ -34,6 +34,9 @@ check("missing", parseMatch(null, now) === null);
 check("not JSON", parseMatch("{nope", now) === null);
 check("not an object", parseMatch("[1,2]", now) === null && parseMatch("7", now) === null);
 
+const plain = parseMatch(JSON.stringify(matchRecord({ ...info, size: 2, players: [], settings: {} }, { plan, format: "turns" })), now + 1000);
+check("a plain hosted party round trips with no players", plain?.role === "host" && plain.players.length === 0 && plain.format === "turns" && plain.size === 2);
+
 const bad = (what, change) => {
   const r = JSON.parse(host);
   change(r);
