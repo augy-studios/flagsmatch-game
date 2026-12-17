@@ -13,7 +13,7 @@
 // PeerJS is loaded only when somebody hosts or joins, and is never cached by
 // the service worker. Everything else in the app works without it.
 
-import { getPlayerId } from "./player-id.js";
+import { getPlayerId, validPlayerId } from "./player-id.js";
 
 const PEERJS_URL = "https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js";
 const PEER_PREFIX = "flagsmatch-";
@@ -36,6 +36,17 @@ export const RELAY_TIMEOUT_MS = 20000;
 
 function peerOptions(iceServers = STUN_SERVERS) {
   return { debug: 0, config: { iceServers } };
+}
+
+// Who gets a single guest seat, as a pure function so it can be tested.
+// `held` is the pids of guests seated now, `seatPid` the pid that owns the
+// seat once a game has started (even while its link is down). Returns "seat",
+// "replace" (same pid: a reload or reconnect) or "full".
+export function seatDecision({ held, count = held.length, seatPid = null, locked = false, pid = null }) {
+  if (pid && held.includes(pid)) return "replace";
+  if (count > 0) return "full";
+  if (locked && seatPid && pid !== seatPid) return "full";
+  return "seat";
 }
 
 const BROKER_ERRORS = new Set(["network", "server-error", "socket-error", "socket-closed", "disconnected"]);
@@ -232,7 +243,14 @@ export class Host extends Connection {
   constructor({ maxGuests = 1 } = {}) {
     super();
     this.maxGuests = maxGuests;
+    this.seatPid = null; // single-guest seat owner, kept while its link is down
+    this.seatLocked = false; // set once a game has started
     this.links = new Map(); // guest peer id -> open link
+  }
+
+  // From the first game on, a single seat belongs to its guest's player id.
+  lockSeat() {
+    this.seatLocked = true;
   }
 
   async start(code) {
@@ -245,14 +263,24 @@ export class Host extends Connection {
 
     this.peer.on("open", () => this.refreshStatus());
     this.peer.on("connection", (link) => {
+      link.pid = validPlayerId(link.metadata?.pid);
       if (this.maxGuests === 1) {
-        // The newcomer replaces the incumbent.
-        for (const old of [...this.links.values()]) this.drop(old);
-      } else if (this.links.size >= this.maxGuests) {
-        link.on("open", () => {
-          link.send({ type: "full" });
-          link.close({ flush: true });
+        const verdict = seatDecision({
+          held: [...this.links.values()].map((l) => l.pid).filter(Boolean),
+          count: this.links.size,
+          seatPid: this.seatPid,
+          locked: this.seatLocked,
+          pid: link.pid,
         });
+        if (verdict === "full") {
+          this.refuseOnOpen(link);
+          return;
+        }
+        // Same player coming back: the old link goes, the seat stays theirs.
+        if (verdict === "replace") for (const old of [...this.links.values()]) if (old.pid === link.pid) this.drop(old);
+        this.seatPid = link.pid;
+      } else if (this.links.size >= this.maxGuests) {
+        this.refuseOnOpen(link);
         return;
       }
       this.bindLink(link);
@@ -268,9 +296,21 @@ export class Host extends Connection {
     });
   }
 
+  // Told it is full, then closed with a flush so the notice arrives.
+  refuseOnOpen(link) {
+    link.on("open", () => {
+      try {
+        link.send({ type: "full" });
+      } catch {
+        // Already closing.
+      }
+      link.close({ flush: true });
+    });
+  }
+
   onLinkOpen(link) {
     this.links.set(link.peer, link);
-    this.dispatchEvent(new CustomEvent("join", { detail: { id: link.peer, metadata: link.metadata } }));
+    this.dispatchEvent(new CustomEvent("join", { detail: { id: link.peer } }));
     this.refreshStatus();
   }
 
@@ -310,6 +350,24 @@ export class Host extends Connection {
     }
   }
 
+  // Leaving on purpose, or unloading: guests are told (`bye` or
+  // `host-reload`), then closed with a flush so it arrives.
+  farewell(type) {
+    this.send({ type });
+    for (const link of [...this.links.values()]) {
+      this.links.delete(link.peer);
+      try {
+        link.close({ flush: true });
+      } catch {
+        // Already closed.
+      }
+    }
+    const peer = this.peer;
+    this.peer = null;
+    setTimeout(() => peer?.destroy(), 1000);
+    this.setStatus("idle");
+  }
+
   close() {
     for (const link of [...this.links.values()]) this.drop(link);
     this.destroyPeer();
@@ -344,7 +402,7 @@ export class Guest extends Connection {
 
     // once, not on: a broker reconnect fires "open" again.
     this.peer.once("open", () => {
-      this.link = this.peer.connect(PEER_PREFIX + code, { reliable: true, metadata });
+      this.link = this.peer.connect(PEER_PREFIX + code, { reliable: true, metadata: { ...metadata, pid: getPlayerId() } });
       this.bindLink(this.link);
     });
     this.peer.on("error", (error) => {

@@ -41,7 +41,7 @@
 //    in their own cache, kept across versions, and an install only fetches
 //    the ones it does not already have.
 
-const VERSION = "flagsmatch-v19";
+const VERSION = "flagsmatch-v20";
 const FLAGS_VERSION = "flagsmatch-flags-v1";
 
 const SHELL = `flagsmatch-shell-${VERSION}`;
